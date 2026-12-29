@@ -155,3 +155,21 @@ test("supports independent third and fourth deck playback", async () => {
   assert.equal(engine.isPlaying("C"), false);
   assert.equal(engine.isPlaying("D"), false);
 });
+
+test("deck meters and controls are safe before the first track is loaded", async () => {
+  const engine = new DjEngine();
+  assert.equal(engine.position("A"), 0);
+  assert.equal(engine.duration("D"), 0);
+  assert.equal(engine.isPlaying("C"), false);
+  engine.setGain("A", 0.45);
+  engine.setEq("A", "mid", -3);
+  engine.setFilter("A", 0.7);
+  engine.setEcho("A", 0.2);
+  engine.setCrossfader(-0.5);
+  engine.setMaster(0.7);
+  await engine.ensureReady();
+  await Promise.resolve();
+  assert.equal(engine.decks.A.gain.gain.value, 0.45);
+  assert.equal(engine.decks.A.mid.gain.value, -3);
+  assert.ok(Math.abs(engine.master.gain.value - 0.7) < 1e-9);
+});
