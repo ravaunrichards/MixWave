@@ -21,6 +21,7 @@ export function useMixWaveSkin(supabase?: SupabaseClient | null, userId?: string
   const [skin, setSkin] = useState<MixWaveSkin>("obsidian");
   const identityKey = userId ? `user:${userId}` : "local";
   const [loadedKey, setLoadedKey] = useState("");
+  const [syncStatus, setSyncStatus] = useState<"local" | "syncing" | "synced" | "error">("local");
 
   useEffect(() => {
     let active = true;
@@ -50,11 +51,14 @@ export function useMixWaveSkin(supabase?: SupabaseClient | null, userId?: string
     if (loadedKey !== identityKey) return;
     try { localStorage.setItem(STORAGE_KEY, skin); } catch { /* account sync may still persist the selection */ }
     if (supabase && userId) {
+      setSyncStatus("syncing");
       void supabase.auth.updateUser({ data: { mixwave_skin: skin } }).then(({ error }) => {
-        if (error) return;
-      }).catch(() => undefined);
+        setSyncStatus(error ? "error" : "synced");
+      }).catch(() => setSyncStatus("error"));
+    } else {
+      setSyncStatus("local");
     }
   }, [skin, loadedKey, identityKey, supabase, userId]);
 
-  return { skin, setSkin, loaded: loadedKey === identityKey };
+  return { skin, setSkin, loaded: loadedKey === identityKey, syncStatus };
 }
