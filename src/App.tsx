@@ -392,7 +392,7 @@ export default function App() {
   const startMixRecording = async () => {
     setRecordingError("");
     try { await recorderRef.current?.start(); }
-    catch (error) { setRecordingError(error instanceof Error ? error.message : "MixWave could not start local recording."); }
+    catch (error) { if (!broadcastTrackRef.current) engine.releaseMasterStream(); setRecordingError(error instanceof Error ? error.message : "MixWave could not start local recording."); }
   };
   const stopMixRecording = () => {
     void recorderRef.current?.stop().catch(error => setRecordingError(error instanceof Error ? error.message : "MixWave could not finish the recording."));
