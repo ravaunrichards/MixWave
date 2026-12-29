@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { FileAudio, FolderPlus, ListMusic, Play, Plus, Search, Trash2, Upload } from "lucide-react";
 import type { LibraryTrack, Playlist } from "./LocalLibrary";
+import "./library.css";
 
 type Props = {
   tracks: LibraryTrack[];
