@@ -1,4 +1,5 @@
 import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp.ts";
+import { estimateBpm } from "./analyze.ts";
 
 export type DeckId = "A" | "B" | "C" | "D";
 
@@ -15,6 +16,7 @@ type DeckNodes = {
   delayFeedback: GainNode;
   delayWet: GainNode;
   buffer: AudioBuffer | null;
+  bpm: number | null;
   startedAt: number;
   offset: number;
   playing: boolean;
@@ -63,7 +65,7 @@ export class DjEngine {
         filter.connect(delay);
         delay.connect(delayWet).connect(gain);
         delay.connect(delayFeedback).connect(delay);
-        return { source: null, gain, low, mid, high, filter, delay, delayFeedback, delayWet, buffer: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, loop: null };
+        return { source: null, gain, low, mid, high, filter, delay, delayFeedback, delayWet, buffer: null, bpm: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, loop: null };
       };
       master.gain.value = 0.8;
       this.context = context;
@@ -104,6 +106,18 @@ export class DjEngine {
     await context.setSinkId(deviceId);
   }
 
+  getBpm(id: DeckId): number | null {
+    return this.decks ? this.getDeck(id).bpm : null;
+  }
+
+  syncBpm(id: DeckId, targetBpm: number): number | null {
+    const deck = this.decks ? this.getDeck(id) : null;
+    if (!deck?.bpm || !Number.isFinite(targetBpm) || targetBpm <= 0) return null;
+    const rate = clamp(targetBpm / deck.bpm, 0.5, 1.5);
+    this.setRate(id, rate);
+    return rate;
+  }
+
   getSampleRate(): number | null {
     return this.context?.sampleRate ?? null;
   }
@@ -115,6 +129,7 @@ export class DjEngine {
     this.stop(id);
     const deck = this.getDeck(id);
     deck.buffer = buffer;
+    deck.bpm = estimateBpm(buffer);
     deck.offset = 0;
     deck.cue = 0;
     deck.loop = null;
