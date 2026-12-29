@@ -10,6 +10,7 @@ class FakeNode {
   gain = new FakeParam();
   frequency = new FakeParam();
   Q = new FakeParam();
+  delayTime = new FakeParam();
   type = "peaking";
   connect(next) { return next; }
 }
@@ -29,6 +30,7 @@ class FakeAudioContext {
   async resume() { this.state = "running"; }
   createGain() { return new FakeNode(); }
   createBiquadFilter() { return new FakeNode(); }
+  createDelay() { return new FakeNode(); }
   createBufferSource() { return new FakeSource(); }
   async decodeAudioData() { return { duration: 120 }; }
 }
@@ -117,4 +119,16 @@ test("rejects sampler pad indexes outside the four-pad bank", async () => {
   const engine = new DjEngine();
   await engine.ensureReady();
   assert.throws(() => engine.playSamplerPad(4), /between 0 and 3/);
+});
+
+test("applies filter and echo effects independently to each deck", async () => {
+  const engine = new DjEngine();
+  await engine.ensureReady();
+  engine.setFilter("A", 0.5);
+  engine.setEcho("A", 0.8);
+  assert.equal(engine.decks.A.filter.frequency.value, 2000);
+  assert.equal(engine.decks.A.delay.delayTime.value, 0.35);
+  assert.equal(engine.decks.A.delayFeedback.gain.value, 0.44);
+  assert.equal(engine.decks.A.delayWet.gain.value, 0.36);
+  assert.equal(engine.decks.B.delayWet.gain.value, 0);
 });
