@@ -198,9 +198,9 @@ export class DjEngine {
   }
 
   setCrossfader(value: number): void {
-    const x = Math.max(-1, Math.min(1, value));
-    this.crossA?.gain.setTargetAtTime(Math.cos((x + 1) * Math.PI / 4), this.context?.currentTime ?? 0, 0.015);
-    this.crossB?.gain.setTargetAtTime(Math.cos((1 - x) * Math.PI / 4), this.context?.currentTime ?? 0, 0.015);
+    const levels = equalPowerCrossfade(value);
+    this.crossA?.gain.setTargetAtTime(levels.a, this.context?.currentTime ?? 0, 0.015);
+    this.crossB?.gain.setTargetAtTime(levels.b, this.context?.currentTime ?? 0, 0.015);
   }
 
   setMaster(value: number): void {
