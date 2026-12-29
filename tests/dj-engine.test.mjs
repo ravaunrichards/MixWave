@@ -99,6 +99,22 @@ test("stores cue points and wraps playback in a timed loop", async () => {
   assert.equal(engine.decks.A.source.offset, 1);
 });
 
+test("stores and triggers four independent hot cue slots", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  engine.seek("A", 4);
+  assert.equal(engine.setHotCue("A", 0), 4);
+  engine.seek("A", 9);
+  assert.equal(engine.setHotCue("A", 1), 9);
+  assert.deepEqual(engine.getHotCues("A"), [4, 9, null, null]);
+  engine.seek("A", 30);
+  assert.equal(engine.triggerHotCue("A", 0), 4);
+  assert.equal(engine.position("A"), 4);
+  assert.equal(engine.triggerHotCue("A", 2), null);
+  assert.throws(() => engine.setHotCue("A", 4), /between 0 and 3/);
+  assert.throws(() => engine.triggerHotCue("A", -1), /between 0 and 3/);
+});
+
 test("applies gain, EQ, crossfader and master output controls", async () => {
   const engine = new DjEngine();
   await engine.ensureReady();
