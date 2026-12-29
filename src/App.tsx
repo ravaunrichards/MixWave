@@ -344,9 +344,8 @@ export default function App() {
     const track = broadcastTrackRef.current;
     broadcastRoomRef.current = null;
     broadcastTrackRef.current = null;
-    if (room && track) void room.localParticipant.unpublishTrack(track, true).catch(() => undefined).finally(() => room.disconnect());
-    else if (room) void room.disconnect();
-    engine.releaseMasterStream();
+    if (room && track) void room.localParticipant.unpublishTrack(track, true).catch(() => undefined).finally(() => { engine.releaseMasterStream(); void room.disconnect(); });
+    else { if (room) void room.disconnect(); engine.releaseMasterStream(); }
     engine.stop("A"); engine.stop("B"); engine.stop("C"); engine.stop("D"); engine.stopAllSamplerPads();
   }, [engine]);
   return (
