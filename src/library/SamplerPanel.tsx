@@ -31,7 +31,7 @@ export default function SamplerPanel({ engine }: { engine: DjEngine }) {
     await engine.ensureReady();
     if (engine.isSamplerPlaying(index)) engine.stopSamplerPad(index);
     else engine.playSamplerPad(index);
-    setPads(current => current.map((pad, i) => i === index ? { ...pad, playing: !engine.isSamplerPlaying(index) } : pad));
+    setPads(current => current.map((pad, i) => i === index ? { ...pad, playing: engine.isSamplerPlaying(index) } : pad));
   };
   const stop = (index: number) => {
     engine.stopSamplerPad(index);
@@ -45,8 +45,7 @@ export default function SamplerPanel({ engine }: { engine: DjEngine }) {
           <div className="sampler-pad-top"><span>PAD {index + 1}</span><span>{pad.loaded ? formatTime(pad.duration) : "EMPTY"}</span></div>
           <div className="sampler-pad-center"><span>{pad.playing ? "♫" : "♪"}</span><strong>{pad.name}</strong></div>
           <div className="sampler-pad-actions">
-            <button disabled={!pad.loaded} onClick={() => void toggle(index)}>{pad.playing ? "PAUSE" : "TRIGGER"}</button>
-            <button disabled={!pad.loaded} onClick={() => stop(index)}>STOP</button>
+            <button disabled={!pad.loaded} onClick={() => void toggle(index)}>{pad.playing ? "STOP" : "TRIGGER"}</button>
             <button onClick={() => inputs.current[index]?.click()}>LOAD</button>
             <input ref={node => { inputs.current[index] = node; }} hidden type="file" accept="audio/*,.flac,.aiff,.aif" onChange={event => void load(index, event.target.files?.[0])} />
           </div>
