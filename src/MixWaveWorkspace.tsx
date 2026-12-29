@@ -15,14 +15,14 @@ import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, impor
 import "./embedded.css";
 
 type DeckState = {
-  name: string; duration: number; playing: boolean; gain: number;
+  name: string; duration: number; playing: boolean; waveform: number[]; gain: number;
   low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number; bpm: number | null;
 };
 type Profile = { displayName?: string; username?: string; avatarUrl?: string | null };
 type Props = { profile?: Profile; onClose?: () => void; onOpenLive?: () => void; showHeader?: boolean; supabase?: SupabaseClient; userId?: string; liveRoom?: Room | null; liveRoomCanPublish?: boolean };
 
 const initialDeck = (): DeckState => ({
-  name: "Load a track to begin", duration: 0, playing: false, gain: 0.85,
+  name: "Load a track to begin", duration: 0, playing: false, waveform: [], gain: 0.85,
   low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0, bpm: null
 });
 const time = (value: number) => {
@@ -65,9 +65,9 @@ function PerformanceDeck({ id, state, engine, onChange, syncTargetBpm }: {
         <div className="mw-record"><div>◉</div></div>
         <div className="mw-track-info"><h3 title={state.name}>{state.name}</h3><small>{state.duration ? "LOCAL AUDIO" : "NO TRACK LOADED"}</small><strong>{time(position)} <span>/ {time(state.duration)}</span></strong></div>
       </div>
-      <div className="mw-wave" aria-label={`Deck ${id} waveform`}>
+      <div className="mw-wave" aria-label={`Deck ${id} audio waveform`}>
         <div className="mw-wave-progress" style={{ width: state.duration ? `${Math.min(100, position / state.duration * 100)}%` : "0%" }} />
-        {Array.from({ length: 84 }, (_, i) => <i key={i} style={{ height: `${18 + Math.abs(Math.sin(i * 12.9898 + (id === "A" ? 0 : 2.4)) * Math.cos(i * .43)) * 78}%` }} />)}
+        {state.waveform.map((peak, index) => <i key={index} title={`Audio peak ${index + 1}`} style={{ height: `${Math.max(3, peak * 100)}%` }} />)}
       </div>
       <input className="mw-range mw-seek" aria-label={`Seek deck ${id}`} type="range" min="0" max={Math.max(.1, state.duration)} step=".1" value={Math.min(position, state.duration || 0)} onChange={e => { const value = Number(e.target.value); engine.seek(id, value); setPosition(value); }} />
       <div className="mw-transport">
@@ -255,7 +255,7 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
     try {
       const file = await getTrackFile(track.id);
       const duration = await engine.load(deck, file);
-      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(deck) };
+      const patch = { name: track.name, duration, playing: false, waveform: engine.waveform(deck, 84), cue: 0, looping: false, bpm: engine.getBpm(deck) };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
       else if (deck === "B") setB(current => ({ ...current, ...patch }));
       else if (deck === "C") setC(current => ({ ...current, ...patch }));
