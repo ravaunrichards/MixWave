@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, Mic2, Music2, Pause, Play, Radio, Settings2, SlidersHorizontal, Volume2, VolumeX, Waves } from "lucide-react";
+import { DjEngine, type DeckId } from "./audio/DjEngine";
+
+type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number };
+
+const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0 });
+const fmt = (seconds: number) => {
+  if (!Number.isFinite(seconds)) return "00:00";
+  const s = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; engine: DjEngine; onChange: (next: DeckState) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [position, setPosition] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setPosition(engine.position(id)), 100);
+    return () => window.clearInterval(timer);
+  }, [engine, id]);
+
+  const update = (patch: Partial<DeckState>) => onChange({ ...state, ...patch });
+  const load = async (file?: File) => {
+    if (!file) return;
+    try {
+      const duration = await engine.load(id, file);
+      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false });
+      setPosition(0);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "This audio file could not be decoded.");
+    }
+  };
+  const toggle = async () => {
+    await engine.ensureReady();
+    if (state.playing) engine.pause(id); else engine.play(id);
+    update({ playing: !state.playing });
+  };
+  const seek = (value: number) => { engine.seek(id, value); setPosition(value); };
+  return (
+    <section className="deck-panel">
+      <div className="deck-topline"><span className="deck-letter">DECK {id}</span><span className={state.playing ? "status live" : "status"}>{state.playing ? "PLAYING" : "STANDBY"}</span></div>
+      <div className="deck-track">
+        <div className="record"><div className="record-center"><Disc3 size={30} /></div><div className="record-arm" /></div>
+        <div className="track-meta"><h3>{state.name}</h3><p>{state.duration ? "LOCAL AUDIO" : "NO TRACK LOADED"}</p><strong>{fmt(position)} <span>/ {fmt(state.duration)}</span></strong></div>
+      </div>
+      <div className="waveform" aria-label={`Deck ${id} waveform visualization`}><div className="wave-progress" style={{ width: state.duration ? `${Math.min(100, position / state.duration * 100)}%` : "0%" }} />{Array.from({ length: 84 }, (_, i) => <i key={i} style={{ height: `${18 + Math.abs(Math.sin(i * 12.9898 + (id === "A" ? 0 : 2.4)) * Math.cos(i * 0.43)) * 78}%` }} />)}</div>
+      <input className="seek" aria-label={`Seek deck ${id}`} type="range" min="0" max={Math.max(0.1, state.duration)} step="0.1" value={Math.min(position, state.duration || 0)} onChange={e => seek(Number(e.target.value))} />
+      <div className="transport">
+        <button className="icon-button" onClick={() => seek(0)} aria-label="Return to start"><span>↺</span></button>
+        <button className="play-button" onClick={() => void toggle()} disabled={!state.duration}>{state.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</button>
+        <button className="icon-button" onClick={() => { engine.pause(id); seek(0); update({ playing: false }); }} aria-label="Stop"><span>■</span></button>
+        <button className="load-button" onClick={() => input.current?.click()}><FolderOpen size={16} /> LOAD TRACK</button>
+        <input ref={input} type="file" accept="audio/*" hidden onChange={e => void load(e.target.files?.[0])} />
+      </div>
+      <div className="deck-controls">
+        <label>GAIN <input type="range" min="0" max="1" step="0.01" value={state.gain} onChange={e => { const v = Number(e.target.value); engine.setGain(id, v); update({ gain: v }); }} /></label>
+        {(["low", "mid", "high"] as const).map(band => <label key={band}>{band.toUpperCase()} <input type="range" min="-24" max="12" step="1" value={state[band]} onChange={e => { const v = Number(e.target.value); engine.setEq(id, band, v); update({ [band]: v }); }} /></label>)}
+      </div>
+    </section>
+  );
+}
+
+export default function App() {
+  const engine = useMemo(() => new DjEngine(), []);
+  const [a, setA] = useState(initialDeck);
+  const [b, setB] = useState(initialDeck);
+  const [cross, setCross] = useState(0);
+  const [master, setMaster] = useState(0.8);
+  const [muted, setMuted] = useState(false);
+  const [tab, setTab] = useState("DJ WORKSPACE");
+  useEffect(() => () => { engine.pause("A"); engine.pause("B"); }, [engine]);
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#" aria-label="MixWave home"><span className="brand-mark"><Waves size={22} /></span><span>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></span></a>
+        <nav className="top-nav">{["DJ WORKSPACE", "MUSIC LIBRARY", "LIBRARY CENTER", "SOCIAL"].map(item => <button key={item} className={tab === item ? "nav-active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+        <div className="top-actions"><span className="connection"><i /> LOCAL ENGINE</span><button className="round-button" aria-label="Settings"><Settings2 size={18} /></button><div className="avatar">MW</div></div>
+      </header>
+      <div className="workspace">
+        <aside className="sidebar">
+          <div className="side-label">WORKSPACES</div>
+          {[["DJ WORKSPACE", Disc3], ["MUSIC LIBRARY", Library], ["LIBRARY CENTER", AudioLines], ["BROADCAST", Radio], ["AUDIO DEVICES", Headphones]].map(([label, Icon]) => <button key={label as string} className={tab === label ? "side-active" : ""} onClick={() => setTab(label as string)}><Icon size={17} />{label as string}</button>)}
+          <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><p><Activity size={14} /> Audio engine ready on interaction</p><p><Mic2 size={14} /> Microphone not connected</p></div>
+        </aside>
+        <section className="main-stage">
+          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="session-chip"><span /> STANDALONE SESSION</div></div>
+          {tab === "DJ WORKSPACE" ? <>
+            <div className="deck-grid">
+              <Deck id="A" state={a} engine={engine} onChange={setA} />
+              <Deck id="B" state={b} engine={engine} onChange={setB} />
+            </div>
+            <section className="mixer">
+              <div className="mixer-heading"><div><SlidersHorizontal size={17} /><strong>MASTER MIXER</strong></div><span>2-CHANNEL</span></div>
+              <div className="mixer-main">
+                <div className="channel"><span>DECK A</span><div className="meter"><i style={{ height: a.playing ? "72%" : "8%" }} /></div><strong>{Math.round(a.gain * 100)}%</strong></div>
+                <div className="cross-control"><label htmlFor="crossfader">CROSSFADER</label><input id="crossfader" type="range" min="-1" max="1" step="0.01" value={cross} onChange={e => { const v = Number(e.target.value); setCross(v); engine.setCrossfader(v); }} /><div className="cross-labels"><span>A</span><span>CENTER</span><span>B</span></div></div>
+                <div className="channel"><span>DECK B</span><div className="meter"><i style={{ height: b.playing ? "64%" : "8%" }} /></div><strong>{Math.round(b.gain * 100)}%</strong></div>
+                <div className="master-control"><label>MASTER</label><button className="mute-button" onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button><input aria-label="Master volume" type="range" min="0" max="1" step="0.01" value={master} onChange={e => { const v = Number(e.target.value); setMaster(v); if (!muted) engine.setMaster(v); }} /></div>
+              </div>
+            </section>
+            <div className="lower-grid"><div className="feature-card"><div className="feature-icon"><Music2 /></div><div><strong>LOCAL MUSIC</strong><p>Load audio directly from your device. Your files stay local.</p></div></div><div className="feature-card"><div className="feature-icon"><Headphones /></div><div><strong>HEADPHONE CUEING</strong><p>Dedicated cue output requires a supported multi-output audio device.</p></div></div><div className="feature-card"><div className="feature-icon"><Radio /></div><div><strong>LIVE BROADCAST</strong><p>Broadcast integration is planned; no stream is active.</p></div></div></div>
+          </> : <div className="coming-panel"><div className="coming-icon"><Waves size={28} /></div><h2>{tab}</h2><p>This workspace is reserved in the MixWave architecture. It will be connected to its dedicated service as that module is implemented.</p><span>FOUNDATION IN PROGRESS</span></div>}
+        </section>
+      </div>
+      <footer className="footer"><span>MIXWAVE © 2026</span><span>LOCAL PLAYBACK FOUNDATION <b>•</b> CLOUD SERVICES NOT CONNECTED</span><span>BUILD 0.1.0</span></footer>
+    </main>
+  );
+}
