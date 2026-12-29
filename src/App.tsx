@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase, tikoraParentOrigin } from "./lib/supabase";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
+import SettingsPanel from "./library/SettingsPanel";
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number };
@@ -276,7 +277,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="MixWave home"><span className="brand-mark"><Waves size={22} /></span><span>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></span></a>
         <nav className="top-nav">{["DJ WORKSPACE", "MUSIC LIBRARY", "SAMPLER", "LIBRARY CENTER", "SOCIAL"].map(item => <button key={item} className={tab === item ? "nav-active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
-        <div className="top-actions"><span className="connection"><i /> LOCAL ENGINE</span><button className="round-button" aria-label="Settings"><Settings2 size={18} /></button>{session ? <button className="account-chip" onClick={() => void signOut()} title="Sign out of MixWave">{canonicalProfile?.avatarUrl ? <img src={canonicalProfile.avatarUrl} alt="" /> : <span className="avatar">MW</span>}<span>{canonicalProfile?.displayName || session.user.user_metadata?.display_name || session.user.email || "TIKORA account"}</span><LogOut size={14} /></button> : embedded ? <span className="account-connecting">TIKORA SESSION</span> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setAuthError(""); }}><LogIn size={15} /> SIGN IN</button>}</div>
+        <div className="top-actions"><span className="connection"><i /> LOCAL ENGINE</span><button className="round-button" aria-label="Settings" onClick={() => setTab("SETTINGS")}><Settings2 size={18} /></button>{session ? <button className="account-chip" onClick={() => void signOut()} title="Sign out of MixWave">{canonicalProfile?.avatarUrl ? <img src={canonicalProfile.avatarUrl} alt="" /> : <span className="avatar">MW</span>}<span>{canonicalProfile?.displayName || session.user.user_metadata?.display_name || session.user.email || "TIKORA account"}</span><LogOut size={14} /></button> : embedded ? <span className="account-connecting">TIKORA SESSION</span> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setAuthError(""); }}><LogIn size={15} /> SIGN IN</button>}</div>
       </header>
       <div className="workspace">
         <aside className="sidebar">
@@ -285,7 +286,7 @@ export default function App() {
           <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><p><Activity size={14} /> Audio engine ready on interaction</p><p><Mic2 size={14} /> Microphone not connected</p></div>
         </aside>
         <section className="main-stage">
-          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions"><button className="deck-mode-toggle" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
+          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions">{tab === "DJ WORKSPACE" && <button className="deck-mode-toggle" onClick={toggleDeckMode}>{deckMode} DECK MODE</button>}<div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
           {tab === "DJ WORKSPACE" ? <>
             <div className={deckMode === 4 ? "deck-grid deck-grid-four" : "deck-grid"}>
               <Deck id="A" state={a} engine={engine} onChange={setA} />
@@ -305,7 +306,7 @@ export default function App() {
               </div>
             </section>
             <div className="lower-grid"><div className="feature-card"><div className="feature-icon"><Music2 /></div><div><strong>LOCAL MUSIC</strong><p>Load audio directly from your device. Your files stay local.</p></div></div><div className="feature-card"><div className="feature-icon"><Headphones /></div><div><strong>HEADPHONE CUEING</strong><p>Dedicated cue output requires a supported multi-output audio device.</p></div></div><div className="feature-card"><div className="feature-icon"><Radio /></div><div><strong>LIVE BROADCAST</strong><p>Broadcast integration is planned; no stream is active.</p></div></div></div>
-          </> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
+          </> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setTab("MUSIC LIBRARY")} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
             tracks={libraryTracks}
             playlists={playlists}
             deckMode={deckMode}
