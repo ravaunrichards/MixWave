@@ -177,12 +177,16 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
           <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={() => setDeckMode(current => current === 2 ? 4 : 2)}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
-          <div className="mw-deck-grid">
+          <div className={deckMode === 4 ? "mw-deck-grid mw-deck-grid-four" : "mw-deck-grid"}>
             <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} />
             <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} />
+            {deckMode === 4 && <>
+              <PerformanceDeck id="C" state={c} engine={engine} onChange={setC} />
+              <PerformanceDeck id="D" state={d} engine={engine} onChange={setD} />
+            </>}
           </div>
           <section className="mw-mixer">
-            <div className="mw-mixer-heading"><span>≡ MASTER MIXER</span><small>2 CHANNEL</small></div>
+            <div className="mw-mixer-heading"><span>≡ MASTER MIXER</span><small>{deckMode === 4 ? "4-DECK GROUP MIX" : "2 CHANNEL"}</small></div>
             <div className="mw-mixer-controls">
               <div className="mw-channel"><span>{deckMode === 4 ? "DECK A / C" : "DECK A"}</span><strong>{Math.round((a.gain + (deckMode === 4 ? c.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong><i><b style={{ height: a.playing || (deckMode === 4 && c.playing) ? "72%" : "8%" }} /></i></div>
               <label className="mw-cross">CROSSFADER<input className="mw-range" type="range" min="-1" max="1" step=".01" value={cross} onChange={e => { const value = Number(e.target.value); setCross(value); engine.setCrossfader(value); }} /><span><small>{deckMode === 4 ? "A / C" : "A"}</small><small>CENTER</small><small>{deckMode === 4 ? "B / D" : "B"}</small></span></label>
@@ -194,6 +198,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
         </> : view === "MUSIC LIBRARY" ? <MusicLibraryPanel
           tracks={libraryTracks}
           playlists={playlists}
+          deckMode={deckMode}
           query={libraryQuery}
           onQueryChange={setLibraryQuery}
           activePlaylistId={activePlaylistId}
