@@ -26,7 +26,8 @@ This roadmap records the complete target scope. A listed item is not complete un
 - [ ] Playlist folders, smart playlists, history, favorites, import/export and cloud sync/backup.
 
 ## Hardware and customization
-- [ ] Audio device discovery, calibration and routing.
+- [x] Browser audio output enumeration and best-effort master output routing where `AudioContext.setSinkId` is supported.
+- [ ] Native audio device discovery, calibration, multi-output routing and headphone cueing.
 - [ ] MIDI/HID mapping editor, MIDI learn, LED feedback and controller profiles.
 - [ ] Model-specific validation for Pioneer/AlphaTheta, Denon, Numark, Native Instruments, Hercules, Rane, Reloop, Allen & Heath and Akai devices.
 - [ ] Original MixWave skins, layouts, themes, visualizers and accessible scaling.
