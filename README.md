@@ -11,6 +11,7 @@ This repository starts with a browser-based, local-first DJ workspace:
 - Play, pause, cue-to-start, track position and seek controls.
 - Per-deck gain and three-band EQ.
 - Master crossfader and master output control.
+- Four local sampler pads with trigger/stop controls and per-pad volume.
 - Web Audio routing isolated from UI state.
 - Responsive workspace and accessible controls.
 - No audio files are uploaded to a server by this local playback path.
