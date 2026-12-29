@@ -307,6 +307,7 @@ export default function App() {
           </> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
             tracks={libraryTracks}
             playlists={playlists}
+            deckMode={deckMode}
             query={libraryQuery}
             onQueryChange={setLibraryQuery}
             activePlaylistId={activePlaylistId}
