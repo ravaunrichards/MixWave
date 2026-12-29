@@ -14,6 +14,7 @@ This repository starts with a browser-based, local-first DJ workspace:
 - Four local sampler pads with trigger/stop controls and per-pad volume.
 - Original built-in filter/echo effect presets in the Library Center.
 - Browser audio output device selection where the browser supports it.
+- Local BPM estimation and one-tap tempo-ratio sync between loaded decks.
 - Web Audio routing isolated from UI state.
 - Responsive workspace and accessible controls.
 - No audio files are uploaded to a server by this local playback path.
