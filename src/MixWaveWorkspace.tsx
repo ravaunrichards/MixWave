@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Track, type LocalTrack, type Room } from "livekit-client";
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
@@ -15,7 +16,7 @@ type DeckState = {
   low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number; bpm: number | null;
 };
 type Profile = { displayName?: string; username?: string; avatarUrl?: string | null };
-type Props = { profile?: Profile; onClose?: () => void; showHeader?: boolean; supabase?: SupabaseClient; userId?: string };
+type Props = { profile?: Profile; onClose?: () => void; onOpenLive?: () => void; showHeader?: boolean; supabase?: SupabaseClient; userId?: string; liveRoom?: Room | null; liveRoomCanPublish?: boolean };
 
 const initialDeck = (): DeckState => ({
   name: "Load a track to begin", duration: 0, playing: false, gain: 0.85,
@@ -91,7 +92,7 @@ function PerformanceDeck({ id, state, engine, onChange, syncTargetBpm }: {
   );
 }
 
-export default function MixWaveWorkspace({ profile, onClose, showHeader = true, supabase, userId }: Props) {
+export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHeader = true, supabase, userId, liveRoom = null, liveRoomCanPublish = false }: Props) {
   const engine = useMemo(() => new DjEngine(), []);
   const [a, setA] = useState(initialDeck);
   const [b, setB] = useState(initialDeck);
@@ -99,10 +100,53 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true, 
   const [d, setD] = useState(initialDeck);
   const [deckMode, setDeckMode] = useState<2 | 4>(2);
   const toggleDeckMode = () => { if (deckMode === 4) { engine.pause("C"); engine.pause("D"); setC(current => ({ ...current, playing: false })); setD(current => ({ ...current, playing: false })); setDeckMode(2); } else setDeckMode(4); };
+  const startMixWaveBroadcast = async () => {
+    if (!liveRoom || liveRoom.state !== "connected" || !liveRoomCanPublish) {
+      setBroadcastError("Open or join a TIKORA LIVE room with host or authorized guest publishing permission before broadcasting the MixWave master mix.");
+      return;
+    }
+    if (publishedTrackRef.current) return;
+    try {
+      setBroadcastError("");
+      await engine.ensureReady();
+      const stream = engine.getMasterStream();
+      const audioTrack = stream.getAudioTracks()[0];
+      if (!audioTrack) throw new Error("The MixWave master output did not provide an audio track.");
+      const publication = await liveRoom.localParticipant.publishTrack(audioTrack, { source: Track.Source.Microphone, name: "MixWave Master Mix" });
+      if (!publication.track) throw new Error("LiveKit did not return a published MixWave audio track.");
+      publishedTrackRef.current = publication.track;
+      setBroadcasting(true);
+    } catch (error) {
+      engine.releaseMasterStream();
+      setBroadcastError(error instanceof Error ? error.message : "MixWave could not publish its master mix.");
+      setBroadcasting(false);
+    }
+  };
+  const stopMixWaveBroadcast = async () => {
+    const publishedTrack = publishedTrackRef.current;
+    publishedTrackRef.current = null;
+    try {
+      if (publishedTrack && liveRoom) await liveRoom.localParticipant.unpublishTrack(publishedTrack, true);
+    } catch (error) {
+      setBroadcastError(error instanceof Error ? error.message : "The MixWave audio publication could not be stopped cleanly.");
+    } finally {
+      engine.releaseMasterStream();
+      setBroadcasting(false);
+    }
+  };
+  useEffect(() => () => {
+    const publishedTrack = publishedTrackRef.current;
+    publishedTrackRef.current = null;
+    if (publishedTrack && liveRoom) void liveRoom.localParticipant.unpublishTrack(publishedTrack, true).catch(() => undefined);
+    engine.releaseMasterStream();
+  }, [engine, liveRoom]);
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
-  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER" | "AUDIO DEVICES" | "CHAT" | "SETTINGS">("DJ WORKSPACE");
+  const [broadcasting, setBroadcasting] = useState(false);
+  const [broadcastError, setBroadcastError] = useState("");
+  const publishedTrackRef = useRef<LocalTrack | null>(null);
+  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER" | "AUDIO DEVICES" | "CHAT" | "SETTINGS" | "BROADCAST">("DJ WORKSPACE");
   const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -180,7 +224,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true, 
   useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stop("C"); engine.stop("D"); engine.stopAllSamplerPads(); }, [engine]);
   return (
     <main className="mixwave-embedded-workspace">
-      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button><button className={view === "LIBRARY CENTER" ? "mw-view-active" : ""} onClick={() => setView("LIBRARY CENTER")}>FX LIBRARY</button><button className={view === "AUDIO DEVICES" ? "mw-view-active" : ""} onClick={() => setView("AUDIO DEVICES")}>DEVICES</button><button className={view === "CHAT" ? "mw-view-active" : ""} onClick={() => setView("CHAT")}>CHAT</button><button className={view === "SETTINGS" ? "mw-view-active" : ""} onClick={() => setView("SETTINGS")}>SETTINGS</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
+      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button><button className={view === "LIBRARY CENTER" ? "mw-view-active" : ""} onClick={() => setView("LIBRARY CENTER")}>FX LIBRARY</button><button className={view === "AUDIO DEVICES" ? "mw-view-active" : ""} onClick={() => setView("AUDIO DEVICES")}>DEVICES</button><button className={view === "CHAT" ? "mw-view-active" : ""} onClick={() => setView("CHAT")}>CHAT</button><button className={view === "SETTINGS" ? "mw-view-active" : ""} onClick={() => setView("SETTINGS")}>SETTINGS</button><button className={view === "BROADCAST" ? "mw-view-active" : ""} onClick={() => setView("BROADCAST")}>LIVE</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
           <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
@@ -232,7 +276,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true, 
             else if (deck === "C") setC(current => ({ ...current, ...patch }));
             else setD(current => ({ ...current, ...patch }));
           }}
-        /> : view === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} /> : view === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setView("MUSIC LIBRARY")} /> : supabase && userId ? <Suspense fallback={<div className="mw-chat-auth-required" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={userId} displayName={profile?.displayName} /></Suspense> : <div className="mw-chat-auth-required">Sign in with your TIKORA account to open MixWave Chat.</div>}
+        /> : view === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} /> : view === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setView("MUSIC LIBRARY")} /> : view === "BROADCAST" ? <section className="mw-broadcast-panel"><div className="mw-broadcast-eyebrow">MIXWAVE / TIKORA LIVE</div><h1>Broadcast your master mix</h1><p>Publish the processed MixWave master output into your current TIKORA LIVE room. Local playback remains in the browser audio engine; MixWave does not upload your music library.</p><div className="mw-broadcast-status"><span className={broadcasting ? "mw-broadcast-dot mw-broadcast-dot-live" : "mw-broadcast-dot"} />{broadcasting ? "MASTER MIX PUBLISHING" : liveRoom?.state === "connected" ? liveRoomCanPublish ? "TIKORA LIVE CONNECTED · PUBLISH PERMISSION AVAILABLE" : "CONNECTED · PUBLISH PERMISSION REQUIRED" : "NO ACTIVE TIKORA LIVE SESSION"}</div>{broadcastError ? <p className="mw-broadcast-error" role="alert">{broadcastError}</p> : null}{broadcasting ? <button className="mw-broadcast-stop" onClick={() => void stopMixWaveBroadcast()}>STOP MIXWAVE AUDIO</button> : liveRoom?.state === "connected" && liveRoomCanPublish ? <button className="mw-broadcast-start" onClick={() => void startMixWaveBroadcast()}>PUBLISH MASTER MIX TO LIVE</button> : <button className="mw-broadcast-start" disabled={!onOpenLive} onClick={onOpenLive}>OPEN TIKORA LIVE</button>}<div className="mw-broadcast-notes"><strong>Publishing safeguards</strong><span>Only an already-connected TIKORA room with server-authorized publishing permission can receive the mix.</span><span>Stopping the broadcast unpublishes the audio track and releases the capture stream.</span><span>Closing MixWave also stops its audio publication.</span></div></section> : supabase && userId ? <Suspense fallback={<div className="mw-chat-auth-required" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={userId} displayName={profile?.displayName} /></Suspense> : <div className="mw-chat-auth-required">Sign in with your TIKORA account to open MixWave Chat.</div>}
       </div>    </main>
   );
 }
