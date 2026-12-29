@@ -6,13 +6,13 @@ This roadmap records the complete target scope. A listed item is not complete un
 - [x] Establish the main application repository and standalone React/TypeScript workspace.
 - [x] Implement initial two-deck local audio loading and playback controls.
 - [x] Implement deck gain, three-band EQ, master gain and crossfader.
-- [ ] Add automated unit/component tests and run a clean CI build.
+- [x] Add automated unit tests for audio math and run them in CI.\n- [ ] Add component/browser-level audio tests and accessibility audit.
 - [ ] Add browser-level audio tests and accessibility audit.
 
 ## DJ performance engine
 - [ ] Native desktop shell and low-latency audio engine.
 - [ ] Four-deck mode, beatgrids, BPM/key analysis, tempo/pitch, sync and quantization.
-- [ ] Cue points, hot cues, loops, beat jump, slip mode and scratching/jog control.
+- [x] Basic single cue point and timed loop controls in the two-deck browser foundation.\n- [ ] Hot cues, beat jump, slip mode and scratching/jog control.
 - [ ] Master, channel, headphone cue and multi-output routing.
 - [ ] Effects rack, effect chains, filters and transitions.
 - [ ] Sampler banks, one-shots, loops, recording and sample editing.
