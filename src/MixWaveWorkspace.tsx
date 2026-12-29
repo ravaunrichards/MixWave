@@ -153,7 +153,7 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
   const startMixRecording = async () => {
     setRecordingError("");
     try { await recorderRef.current?.start(); }
-    catch (error) { setRecordingError(error instanceof Error ? error.message : "MixWave could not start local recording."); }
+    catch (error) { if (!publishedTrackRef.current) engine.releaseMasterStream(); setRecordingError(error instanceof Error ? error.message : "MixWave could not start local recording."); }
   };
   const stopMixRecording = () => {
     void recorderRef.current?.stop().catch(error => setRecordingError(error instanceof Error ? error.message : "MixWave could not finish the recording."));
