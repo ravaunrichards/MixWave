@@ -12,6 +12,9 @@ type DeckNodes = {
   startedAt: number;
   offset: number;
   playing: boolean;
+  rate: number;
+  cue: number;
+  loop: { enabled: boolean; start: number; end: number } | null;
 };
 
 export class DjEngine {
@@ -66,6 +69,8 @@ export class DjEngine {
     const deck = this.getDeck(id);
     deck.buffer = buffer;
     deck.offset = 0;
+    deck.cue = 0;
+    deck.loop = null;
     return buffer.duration;
   }
 
