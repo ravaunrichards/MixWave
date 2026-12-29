@@ -10,16 +10,16 @@ import LibraryCenterPanel from "./library/LibraryCenterPanel";
 import AudioDevicesPanel from "./library/AudioDevicesPanel";
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 
-type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number };
+type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number; bpm: number | null };
 
-const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0 });
+const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0, bpm: null });
 const fmt = (seconds: number) => {
   if (!Number.isFinite(seconds)) return "00:00";
   const s = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; engine: DjEngine; onChange: (next: DeckState) => void }) {
+function Deck({ id, state, engine, onChange, syncTargetBpm }: { id: DeckId; state: DeckState; engine: DjEngine; onChange: (next: DeckState) => void; syncTargetBpm: number | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [position, setPosition] = useState(0);
   useEffect(() => {
@@ -35,7 +35,7 @@ function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; e
     if (!file) return;
     try {
       const duration = await engine.load(id, file);
-      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false });
+      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, bpm: engine.getBpm(id) });
       setPosition(0);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "This audio file could not be decoded.");
@@ -137,7 +137,7 @@ export default function App() {
     try {
       const file = await getTrackFile(track.id);
       const duration = await engine.load(deck, file);
-      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false };
+      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(deck) };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
       else if (deck === "B") setB(current => ({ ...current, ...patch }));
       else if (deck === "C") setC(current => ({ ...current, ...patch }));
@@ -291,11 +291,11 @@ export default function App() {
           <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions">{tab === "DJ WORKSPACE" && <button className="deck-mode-toggle" onClick={toggleDeckMode}>{deckMode} DECK MODE</button>}<div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
           {tab === "DJ WORKSPACE" ? <>
             <div className={deckMode === 4 ? "deck-grid deck-grid-four" : "deck-grid"}>
-              <Deck id="A" state={a} engine={engine} onChange={setA} />
-              <Deck id="B" state={b} engine={engine} onChange={setB} />
+              <Deck id="A" state={a} engine={engine} onChange={setA} syncTargetBpm={b.bpm ?? c.bpm ?? d.bpm} />
+              <Deck id="B" state={b} engine={engine} onChange={setB} syncTargetBpm={a.bpm ?? c.bpm ?? d.bpm} />
               {deckMode === 4 && <>
-                <Deck id="C" state={c} engine={engine} onChange={setC} />
-                <Deck id="D" state={d} engine={engine} onChange={setD} />
+                <Deck id="C" state={c} engine={engine} onChange={setC} syncTargetBpm={a.bpm ?? b.bpm ?? d.bpm} />
+                <Deck id="D" state={d} engine={engine} onChange={setD} syncTargetBpm={a.bpm ?? b.bpm ?? c.bpm} />
               </>}
             </div>
             <section className="mixer">
