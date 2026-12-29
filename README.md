@@ -4,7 +4,7 @@
 
 ## Implemented browser workspace
 
-- Two/four-deck workspace with local audio-file loading, deck transport, cue return, seek and timed loops.
+- Two/four-deck workspace with local audio-file loading, deck transport, cue return, four hot-cue memory/trigger pads per deck, seek, timed loops and decoded-audio waveforms.
 - Four-deck routing grouped across the crossfader (A/C left, B/D right), per-deck gain and three-band EQ.
 - Master output, crossfader, local BPM estimation and one-tap tempo-ratio sync.
 - Built-in filter/echo effects, sampler pads, local music library, IndexedDB persistence and manual playlists.
