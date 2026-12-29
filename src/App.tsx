@@ -84,6 +84,7 @@ export default function App() {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [libraryQuery, setLibraryQuery] = useState("");
   const [activePlaylistId, setActivePlaylistId] = useState("");
+  const [targetPlaylistId, setTargetPlaylistId] = useState("");
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [importing, setImporting] = useState(false);
   const [libraryError, setLibraryError] = useState("");
@@ -137,7 +138,9 @@ export default function App() {
     try {
       const playlist = await createPlaylist(newPlaylistName);
       setNewPlaylistName("");
-      setActivePlaylistId(playlist.id);
+      setTargetPlaylistId(playlist.id);
+      if (activePlaylistId === id) setActivePlaylistId("");
+      if (targetPlaylistId === id) setTargetPlaylistId("");
       await refreshLibrary();
       setLibraryError("");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not create playlist."); }
@@ -145,8 +148,8 @@ export default function App() {
 
   const addLibraryTrackToPlaylist = async (trackId: string) => {
     try {
-      if (!activePlaylistId) return;
-      await addTrackToPlaylist(activePlaylistId, trackId);
+      if (!targetPlaylistId) return;
+      await addTrackToPlaylist(targetPlaylistId, trackId);
       await refreshLibrary();
       setLibraryError("");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not update playlist."); }
@@ -256,6 +259,8 @@ export default function App() {
             onQueryChange={setLibraryQuery}
             activePlaylistId={activePlaylistId}
             onActivePlaylistChange={setActivePlaylistId}
+            targetPlaylistId={targetPlaylistId}
+            onTargetPlaylistChange={setTargetPlaylistId}
             newPlaylistName={newPlaylistName}
             onNewPlaylistNameChange={setNewPlaylistName}
             importing={importing}
