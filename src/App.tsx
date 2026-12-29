@@ -3,6 +3,7 @@ import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, LogIn, Lo
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 import type { Session } from "@supabase/supabase-js";
 import { Room, RoomEvent, Track, type LocalTrack } from "livekit-client";
+import type { MidiAction } from "./audio/midi";
 import { supabase, tikoraParentOrigin } from "./lib/supabase";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
@@ -94,6 +95,29 @@ export default function App() {
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(0.8);
   const [muted, setMuted] = useState(false);
+  const handleMidiAction = (action: MidiAction, value: number) => {
+    const toggleDeck = (id: "A" | "B", update: typeof setA) => {
+      if (engine.isPlaying(id)) {
+        engine.pause(id);
+        update(current => ({ ...current, playing: false }));
+      } else {
+        void engine.ensureReady().then(() => {
+          engine.play(id);
+          update(current => ({ ...current, playing: true }));
+        });
+      }
+    };
+    if (action === "play-a") toggleDeck("A", setA);
+    else if (action === "play-b") toggleDeck("B", setB);
+    else if (action === "cue-a") { const cue = engine.returnToCue("A"); setA(current => ({ ...current, cue })); }
+    else if (action === "cue-b") { const cue = engine.returnToCue("B"); setB(current => ({ ...current, cue })); }
+    else if (action === "loop-a") { const enabled = !engine.isLooping("A"); engine.setLoop("A", enabled); setA(current => ({ ...current, looping: enabled })); }
+    else if (action === "loop-b") { const enabled = !engine.isLooping("B"); engine.setLoop("B", enabled); setB(current => ({ ...current, looping: enabled })); }
+    else if (action === "crossfader") { const next = value * 2 - 1; setCross(next); engine.setCrossfader(next); }
+    else if (action === "master") { setMaster(value); setMuted(false); engine.setMaster(value); }
+    else if (action === "gain-a") { engine.setGain("A", value); setA(current => ({ ...current, gain: value })); }
+    else if (action === "gain-b") { engine.setGain("B", value); setB(current => ({ ...current, gain: value })); }
+  };
   const [tab, setTab] = useState("DJ WORKSPACE");
   const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
@@ -396,7 +420,7 @@ export default function App() {
               </div>
             </section>
             <div className="lower-grid"><div className="feature-card"><div className="feature-icon"><Music2 /></div><div><strong>LOCAL MUSIC</strong><p>Load audio directly from your device. Your files stay local.</p></div></div><div className="feature-card"><div className="feature-icon"><Headphones /></div><div><strong>HEADPHONE CUEING</strong><p>Dedicated cue output requires a supported multi-output audio device.</p></div></div><div className="feature-card"><div className="feature-icon"><Radio /></div><div><strong>LIVE BROADCAST</strong><p>Publish the processed MixWave master mix to an authorized TIKORA LIVE room.</p></div></div></div>
-          </> : tab === "BROADCAST" ? <section className="broadcast-panel"><div className="eyebrow">MIXWAVE / TIKORA LIVE</div><h2>Broadcast your master mix</h2><p>Connect MixWave\u2019s post-mixer audio to a LIVE room you host in TIKORA. Your music files remain local; only the processed live audio is published.</p><div className="broadcast-status"><span className={broadcastStatus === "publishing" ? "broadcast-dot broadcast-dot-live" : "broadcast-dot"} />{broadcastStatus === "publishing" ? `PUBLISHING TO ${broadcastRoomTitle}` : broadcastStatus === "connecting" ? "CONNECTING TO TIKORA LIVE…" : "NO MIXWAVE AUDIO PUBLISHED"}</div>{broadcastError ? <div className="auth-error" role="alert">{broadcastError}</div> : null}{broadcastStatus === "publishing" ? <button className="broadcast-stop" onClick={() => void stopStandaloneBroadcast()}>STOP MIXWAVE BROADCAST</button> : <button className="broadcast-start" disabled={broadcastStatus === "connecting" || !session} onClick={() => void startStandaloneBroadcast()}>{broadcastStatus === "connecting" ? "CONNECTING…" : "CONNECT TO MY TIKORA LIVE"}</button>}<div className="broadcast-note"><strong>Secure publishing</strong><span>TIKORA issues a short-lived publisher token after checking the active room and your account permissions.</span><span>This standalone workflow currently publishes to an active room hosted by the signed-in account. Co-host and guest publishing is handled by the embedded TIKORA workspace.</span><span>Stop the broadcast or close MixWave to unpublish and release the capture track.</span></div></section> : tab === "CHAT" ? session && supabase ? <Suspense fallback={<div className="coming-panel" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={session.user.id} displayName={canonicalProfile?.displayName} /></Suspense> : <div className="coming-panel"><h2>MixWave Chat</h2><p>Sign in with your TIKORA account to access private messages.</p></div> : tab === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} /> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "LIBRARY CENTER" ? <LibraryCenterPanel engine={engine} deckMode={deckMode} onPresetApplied={(deck, preset) => { const patch = { filter: preset.filter, echo: preset.echo }; if (deck === "A") setA(current => ({ ...current, ...patch })); else if (deck === "B") setB(current => ({ ...current, ...patch })); else if (deck === "C") setC(current => ({ ...current, ...patch })); else setD(current => ({ ...current, ...patch })); }} /> : tab === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setTab("MUSIC LIBRARY")} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
+          </> : tab === "BROADCAST" ? <section className="broadcast-panel"><div className="eyebrow">MIXWAVE / TIKORA LIVE</div><h2>Broadcast your master mix</h2><p>Connect MixWave\u2019s post-mixer audio to a LIVE room you host in TIKORA. Your music files remain local; only the processed live audio is published.</p><div className="broadcast-status"><span className={broadcastStatus === "publishing" ? "broadcast-dot broadcast-dot-live" : "broadcast-dot"} />{broadcastStatus === "publishing" ? `PUBLISHING TO ${broadcastRoomTitle}` : broadcastStatus === "connecting" ? "CONNECTING TO TIKORA LIVE…" : "NO MIXWAVE AUDIO PUBLISHED"}</div>{broadcastError ? <div className="auth-error" role="alert">{broadcastError}</div> : null}{broadcastStatus === "publishing" ? <button className="broadcast-stop" onClick={() => void stopStandaloneBroadcast()}>STOP MIXWAVE BROADCAST</button> : <button className="broadcast-start" disabled={broadcastStatus === "connecting" || !session} onClick={() => void startStandaloneBroadcast()}>{broadcastStatus === "connecting" ? "CONNECTING…" : "CONNECT TO MY TIKORA LIVE"}</button>}<div className="broadcast-note"><strong>Secure publishing</strong><span>TIKORA issues a short-lived publisher token after checking the active room and your account permissions.</span><span>This standalone workflow currently publishes to an active room hosted by the signed-in account. Co-host and guest publishing is handled by the embedded TIKORA workspace.</span><span>Stop the broadcast or close MixWave to unpublish and release the capture track.</span></div></section> : tab === "CHAT" ? session && supabase ? <Suspense fallback={<div className="coming-panel" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={session.user.id} displayName={canonicalProfile?.displayName} /></Suspense> : <div className="coming-panel"><h2>MixWave Chat</h2><p>Sign in with your TIKORA account to access private messages.</p></div> : tab === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} onMidiAction={handleMidiAction} /> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "LIBRARY CENTER" ? <LibraryCenterPanel engine={engine} deckMode={deckMode} onPresetApplied={(deck, preset) => { const patch = { filter: preset.filter, echo: preset.echo }; if (deck === "A") setA(current => ({ ...current, ...patch })); else if (deck === "B") setB(current => ({ ...current, ...patch })); else if (deck === "C") setC(current => ({ ...current, ...patch })); else setD(current => ({ ...current, ...patch })); }} /> : tab === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setTab("MUSIC LIBRARY")} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
             tracks={libraryTracks}
             playlists={playlists}
             deckMode={deckMode}

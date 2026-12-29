@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { MidiAction } from "./audio/midi";
 import { Track, type LocalTrack, type Room } from "livekit-client";
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
@@ -137,6 +138,29 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
+  const handleMidiAction = (action: MidiAction, value: number) => {
+    const toggleDeck = (id: "A" | "B", update: typeof setA) => {
+      if (engine.isPlaying(id)) {
+        engine.pause(id);
+        update(current => ({ ...current, playing: false }));
+      } else {
+        void engine.ensureReady().then(() => {
+          engine.play(id);
+          update(current => ({ ...current, playing: true }));
+        });
+      }
+    };
+    if (action === "play-a") toggleDeck("A", setA);
+    else if (action === "play-b") toggleDeck("B", setB);
+    else if (action === "cue-a") { const cue = engine.returnToCue("A"); setA(current => ({ ...current, cue })); }
+    else if (action === "cue-b") { const cue = engine.returnToCue("B"); setB(current => ({ ...current, cue })); }
+    else if (action === "loop-a") { const enabled = !engine.isLooping("A"); engine.setLoop("A", enabled); setA(current => ({ ...current, looping: enabled })); }
+    else if (action === "loop-b") { const enabled = !engine.isLooping("B"); engine.setLoop("B", enabled); setB(current => ({ ...current, looping: enabled })); }
+    else if (action === "crossfader") { const next = value * 2 - 1; setCross(next); engine.setCrossfader(next); }
+    else if (action === "master") { setMaster(value); setMuted(false); engine.setMaster(value); }
+    else if (action === "gain-a") { engine.setGain("A", value); setA(current => ({ ...current, gain: value })); }
+    else if (action === "gain-b") { engine.setGain("B", value); setB(current => ({ ...current, gain: value })); }
+  };
   const [broadcasting, setBroadcasting] = useState(false);
   const [broadcastError, setBroadcastError] = useState("");
   const publishedTrackRef = useRef<LocalTrack | null>(null);
@@ -280,7 +304,7 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
             else if (deck === "C") setC(current => ({ ...current, ...patch }));
             else setD(current => ({ ...current, ...patch }));
           }}
-        /> : view === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} /> : view === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setView("MUSIC LIBRARY")} /> : view === "BROADCAST" ? <section className="mw-broadcast-panel"><div className="mw-broadcast-eyebrow">MIXWAVE / TIKORA LIVE</div><h1>Broadcast your master mix</h1><p>Publish the processed MixWave master output into your current TIKORA LIVE room. Local playback remains in the browser audio engine; MixWave does not upload your music library.</p><div className="mw-broadcast-status"><span className={broadcasting ? "mw-broadcast-dot mw-broadcast-dot-live" : "mw-broadcast-dot"} />{broadcasting ? "MASTER MIX PUBLISHING" : liveRoom?.state === "connected" ? liveRoomCanPublish ? "TIKORA LIVE CONNECTED · PUBLISH PERMISSION AVAILABLE" : "CONNECTED · PUBLISH PERMISSION REQUIRED" : "NO ACTIVE TIKORA LIVE SESSION"}</div>{broadcastError ? <p className="mw-broadcast-error" role="alert">{broadcastError}</p> : null}{broadcasting ? <button className="mw-broadcast-stop" onClick={() => void stopMixWaveBroadcast()}>STOP MIXWAVE AUDIO</button> : liveRoom?.state === "connected" && liveRoomCanPublish ? <button className="mw-broadcast-start" onClick={() => void startMixWaveBroadcast()}>PUBLISH MASTER MIX TO LIVE</button> : <button className="mw-broadcast-start" disabled={!onOpenLive} onClick={onOpenLive}>OPEN TIKORA LIVE</button>}<div className="mw-broadcast-notes"><strong>Publishing safeguards</strong><span>Only an already-connected TIKORA room with server-authorized publishing permission can receive the mix.</span><span>Stopping the broadcast unpublishes the audio track and releases the capture stream.</span><span>Closing MixWave also stops its audio publication.</span></div></section> : supabase && userId ? <Suspense fallback={<div className="mw-chat-auth-required" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={userId} displayName={profile?.displayName} /></Suspense> : <div className="mw-chat-auth-required">Sign in with your TIKORA account to open MixWave Chat.</div>}
+        /> : view === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} onMidiAction={handleMidiAction} /> : view === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setView("MUSIC LIBRARY")} /> : view === "BROADCAST" ? <section className="mw-broadcast-panel"><div className="mw-broadcast-eyebrow">MIXWAVE / TIKORA LIVE</div><h1>Broadcast your master mix</h1><p>Publish the processed MixWave master output into your current TIKORA LIVE room. Local playback remains in the browser audio engine; MixWave does not upload your music library.</p><div className="mw-broadcast-status"><span className={broadcasting ? "mw-broadcast-dot mw-broadcast-dot-live" : "mw-broadcast-dot"} />{broadcasting ? "MASTER MIX PUBLISHING" : liveRoom?.state === "connected" ? liveRoomCanPublish ? "TIKORA LIVE CONNECTED · PUBLISH PERMISSION AVAILABLE" : "CONNECTED · PUBLISH PERMISSION REQUIRED" : "NO ACTIVE TIKORA LIVE SESSION"}</div>{broadcastError ? <p className="mw-broadcast-error" role="alert">{broadcastError}</p> : null}{broadcasting ? <button className="mw-broadcast-stop" onClick={() => void stopMixWaveBroadcast()}>STOP MIXWAVE AUDIO</button> : liveRoom?.state === "connected" && liveRoomCanPublish ? <button className="mw-broadcast-start" onClick={() => void startMixWaveBroadcast()}>PUBLISH MASTER MIX TO LIVE</button> : <button className="mw-broadcast-start" disabled={!onOpenLive} onClick={onOpenLive}>OPEN TIKORA LIVE</button>}<div className="mw-broadcast-notes"><strong>Publishing safeguards</strong><span>Only an already-connected TIKORA room with server-authorized publishing permission can receive the mix.</span><span>Stopping the broadcast unpublishes the audio track and releases the capture stream.</span><span>Closing MixWave also stops its audio publication.</span></div></section> : supabase && userId ? <Suspense fallback={<div className="mw-chat-auth-required" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={userId} displayName={profile?.displayName} /></Suspense> : <div className="mw-chat-auth-required">Sign in with your TIKORA account to open MixWave Chat.</div>}
       </div>    </main>
   );
 }
