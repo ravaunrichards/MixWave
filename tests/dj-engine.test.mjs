@@ -132,3 +132,21 @@ test("applies filter and echo effects independently to each deck", async () => {
   assert.ok(Math.abs(engine.decks.A.delayWet.gain.value - 0.36) < 1e-9);
   assert.equal(engine.decks.B.delayWet.gain.value, 0);
 });
+
+test("supports independent third and fourth deck playback", async () => {
+  const engine = new DjEngine();
+  await engine.load("C", audioFile());
+  await engine.load("D", audioFile());
+  engine.play("C");
+  engine.play("D");
+  assert.equal(engine.isPlaying("C"), true);
+  assert.equal(engine.isPlaying("D"), true);
+  engine.setGain("C", 0.3);
+  engine.setGain("D", 0.6);
+  assert.equal(engine.decks.C.gain.gain.value, 0.3);
+  assert.equal(engine.decks.D.gain.gain.value, 0.6);
+  engine.stop("C");
+  engine.stop("D");
+  assert.equal(engine.isPlaying("C"), false);
+  assert.equal(engine.isPlaying("D"), false);
+});
