@@ -3,6 +3,7 @@ import { DjEngine, type DeckId } from "./audio/DjEngine";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
 import LibraryCenterPanel from "./library/LibraryCenterPanel";
+import AudioDevicesPanel from "./library/AudioDevicesPanel";
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 import "./embedded.css";
 
@@ -97,7 +98,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
-  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER">("DJ WORKSPACE");
+  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER" | "AUDIO DEVICES">("DJ WORKSPACE");
   const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -175,7 +176,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stop("C"); engine.stop("D"); engine.stopAllSamplerPads(); }, [engine]);
   return (
     <main className="mixwave-embedded-workspace">
-      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button><button className={view === "LIBRARY CENTER" ? "mw-view-active" : ""} onClick={() => setView("LIBRARY CENTER")}>FX LIBRARY</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
+      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button><button className={view === "LIBRARY CENTER" ? "mw-view-active" : ""} onClick={() => setView("LIBRARY CENTER")}>FX LIBRARY</button><button className={view === "AUDIO DEVICES" ? "mw-view-active" : ""} onClick={() => setView("AUDIO DEVICES")}>DEVICES</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
           <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
@@ -217,7 +218,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
           onCreatePlaylist={() => void createLibraryPlaylist()}
           onAddToPlaylist={id => void addLibraryTrackToPlaylist(id)}
           onDeletePlaylist={id => void deleteLibraryPlaylist(id)}
-        /> : view === "SAMPLER" ? <SamplerPanel engine={engine} /> : <LibraryCenterPanel
+        /> : view === "SAMPLER" ? <SamplerPanel engine={engine} /> : view === "LIBRARY CENTER" ? <LibraryCenterPanel
           engine={engine}
           deckMode={deckMode}
           onPresetApplied={(deck, preset) => {
@@ -227,7 +228,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
             else if (deck === "C") setC(current => ({ ...current, ...patch }));
             else setD(current => ({ ...current, ...patch }));
           }}
-        />}
+        /> : <AudioDevicesPanel engine={engine} />}
       </div>    </main>
   );
 }
