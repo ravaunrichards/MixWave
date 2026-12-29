@@ -42,11 +42,17 @@ This roadmap records the complete target scope. A listed item is not complete un
 
 ## Social, chat and broadcast
 - [x] Integrate the separate MixWave_Chat repository as a nested module.
-- [x] One-to-one text messages, realtime updates and read receipts using existing TIKORA tables and RLS.
-- [x] Group conversations and group messages using existing TIKORA tables, RLS and protected creation RPC.
-- [ ] Communities, voice rooms, meetings, media and moderation.
+- [x] One-to-one and group text messaging, realtime updates and direct-message read receipts using existing TIKORA tables and RLS.
+- [x] Private image, video and audio attachments for direct and group conversations using existing private TIKORA media storage and expiring signed URLs.
+- [x] One-to-one voice/video calling using existing TIKORA call records and authenticated LiveKit token service.
+- [x] Group voice/video call UI using existing TIKORA group-call tables, protected RPCs and authenticated LiveKit token service.
+- [ ] Live multi-account/device attachment and call tests, invitation/reconnect/failure recovery, signed-URL expiry and membership-revocation tests.
+- [ ] Server-enforced per-attachment Chat size limit; the current 25 MB client guard is not a server-side security boundary.
+- [ ] Communities, channels, roles, moderation and reporting.
 - [ ] Live DJ audience chat, song requests, multi-DJ collaboration and session handoff.
-- [ ] LiveKit broadcast, capture, stream health, recording and destination profiles.
+- [ ] Screen sharing, device selection, call history and advanced room quality controls.
+- [ ] Notifications, presence, blocking UX, privacy controls, admin tooling and entitlement integration.
+- [ ] End-to-end encryption only after a vetted protocol and key-management design is implemented.
 - [ ] Keep chat/network failures isolated from the audio engine.
 
 ## TIKORA integration and operations
