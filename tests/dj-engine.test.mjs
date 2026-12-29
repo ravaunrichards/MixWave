@@ -128,7 +128,7 @@ test("applies filter and echo effects independently to each deck", async () => {
   engine.setEcho("A", 0.8);
   assert.equal(engine.decks.A.filter.frequency.value, 2000);
   assert.equal(engine.decks.A.delay.delayTime.value, 0.35);
-  assert.equal(engine.decks.A.delayFeedback.gain.value, 0.44);
-  assert.equal(engine.decks.A.delayWet.gain.value, 0.36);
+  assert.ok(Math.abs(engine.decks.A.delayFeedback.gain.value - 0.44) < 1e-9);
+  assert.ok(Math.abs(engine.decks.A.delayWet.gain.value - 0.36) < 1e-9);
   assert.equal(engine.decks.B.delayWet.gain.value, 0);
 });
