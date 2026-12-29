@@ -108,6 +108,12 @@ export class DjEngine {
     if (!this.context || !deck.buffer || deck.playing) return;
     const source = this.context.createBufferSource();
     source.buffer = deck.buffer;
+    source.playbackRate.value = deck.rate;
+    if (deck.loop?.enabled) {
+      source.loop = true;
+      source.loopStart = deck.loop.start;
+      source.loopEnd = deck.loop.end;
+    }
     source.connect(deck.low);
     source.onended = () => {
       if (deck.source === source) {
@@ -196,19 +202,38 @@ export class DjEngine {
   setLoop(id: DeckId, enabled: boolean, seconds = 4): void {
     const deck = this.getDeck(id);
     if (!deck.buffer) return;
+    const wasPlaying = deck.playing;
+    const current = this.position(id);
+
     if (!enabled) {
-      const current = this.position(id);
       deck.loop = null;
-      if (deck.playing) this.seek(id, current);
+      deck.offset = current;
+      if (wasPlaying) {
+        if (deck.source) {
+          deck.source.onended = null;
+          try { deck.source.stop(); } catch { /* already stopped */ }
+        }
+        deck.source = null;
+        deck.playing = false;
+        this.play(id);
+      }
       return;
     }
-    const end = Math.min(deck.buffer.duration, Math.max(0.05, this.position(id) + seconds));
+
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const end = Math.min(deck.buffer.duration, Math.max(0.05, current + seconds));
     const start = Math.max(0, end - seconds);
     if (end - start < 0.05) return;
+
     deck.loop = { enabled: true, start, end };
-    if (deck.playing) {
-      this.pause(id);
-      deck.offset = start;
+    deck.offset = start;
+    if (wasPlaying) {
+      if (deck.source) {
+        deck.source.onended = null;
+        try { deck.source.stop(); } catch { /* already stopped */ }
+      }
+      deck.source = null;
+      deck.playing = false;
       this.play(id);
     }
   }
