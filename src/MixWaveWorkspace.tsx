@@ -7,14 +7,14 @@ import "./embedded.css";
 
 type DeckState = {
   name: string; duration: number; playing: boolean; gain: number;
-  low: number; mid: number; high: number; rate: number; cue: number; looping: boolean;
+  low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number;
 };
 type Profile = { displayName?: string; username?: string; avatarUrl?: string | null };
 type Props = { profile?: Profile; onClose?: () => void; showHeader?: boolean };
 
 const initialDeck = (): DeckState => ({
   name: "Load a track to begin", duration: 0, playing: false, gain: 0.85,
-  low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false
+  low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0
 });
 const time = (value: number) => {
   const seconds = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
@@ -76,6 +76,10 @@ function PerformanceDeck({ id, state, engine, onChange }: {
       <div className="mw-eq">
         <label>GAIN<input className="mw-range" type="range" min="0" max="1" step=".01" value={state.gain} onChange={e => { const value = Number(e.target.value); engine.setGain(id, value); update({ gain: value }); }} /></label>
         {(["low", "mid", "high"] as const).map(band => <label key={band}>{band.toUpperCase()}<input className="mw-range" type="range" min="-24" max="12" step="1" value={state[band]} onChange={e => { const value = Number(e.target.value); engine.setEq(id, band, value); update({ [band]: value }); }} /></label>)}
+      </div>
+      <div className="mw-effects">
+        <label>FILTER<input className="mw-range" type="range" min="0" max="1" step=".01" value={state.filter} onChange={e => { const value = Number(e.target.value); engine.setFilter(id, value); update({ filter: value }); }} /></label>
+        <label>ECHO<input className="mw-range" type="range" min="0" max="1" step=".01" value={state.echo} onChange={e => { const value = Number(e.target.value); engine.setEcho(id, value); update({ echo: value }); }} /></label>
       </div>
     </section>
   );
