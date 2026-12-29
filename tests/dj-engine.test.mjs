@@ -77,11 +77,16 @@ test("stores cue points and wraps playback in a timed loop", async () => {
   engine.seek("A", 0);
   engine.setLoop("A", true, 4);
   engine.play("A");
+  assert.equal(engine.decks.A.source.loop, true);
+  assert.equal(engine.decks.A.source.loopStart, 0);
+  assert.equal(engine.decks.A.source.loopEnd, 4);
   engine.context.currentTime = 5;
   assert.equal(engine.position("A"), 1);
   assert.equal(engine.isLooping("A"), true);
   engine.setLoop("A", false);
   assert.equal(engine.isLooping("A"), false);
+  assert.equal(engine.decks.A.source.loop, false);
+  assert.equal(engine.decks.A.source.offset, 1);
 });
 
 test("applies gain, EQ, crossfader and master output controls", async () => {
