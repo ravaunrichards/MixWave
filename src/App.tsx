@@ -304,6 +304,7 @@ export default function App() {
       const room = new Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: false });
       try {
         await room.connect(tokenData.url, tokenData.token);
+        broadcastRoomRef.current = room;
         room.on(RoomEvent.Disconnected, () => {
           if (broadcastRoomRef.current !== room) return;
           broadcastRoomRef.current = null;
@@ -318,11 +319,15 @@ export default function App() {
         if (!audioTrack) throw new Error("The MixWave master output did not provide an audio track.");
         const publication = await room.localParticipant.publishTrack(audioTrack, { source: Track.Source.Microphone, name: "MixWave Master Mix" });
         if (!publication.track) throw new Error("LiveKit did not return a published MixWave audio track.");
-        broadcastRoomRef.current = room;
         broadcastTrackRef.current = publication.track;
+        if (room.state !== "connected") throw new Error("The TIKORA LIVE connection ended before the MixWave master mix finished publishing.");
         setBroadcastRoomTitle(liveRoomRecord.title || "TIKORA LIVE");
         setBroadcastStatus("publishing");
       } catch (error) {
+        const track = broadcastTrackRef.current;
+        broadcastRoomRef.current = null;
+        broadcastTrackRef.current = null;
+        if (track) await room.localParticipant.unpublishTrack(track, true).catch(() => undefined);
         await room.disconnect().catch(() => undefined);
         engine.releaseMasterStream();
         throw error;
