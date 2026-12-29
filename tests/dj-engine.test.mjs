@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DjEngine } from "../src/audio/DjEngine.ts";
+
+class FakeParam {
+  value = 0;
+  setTargetAtTime(value) { this.value = value; }
+}
+class FakeNode {
+  gain = new FakeParam();
+  frequency = new FakeParam();
+  Q = new FakeParam();
+  type = "peaking";
+  connect(next) { return next; }
+}
+class FakeSource extends FakeNode {
+  playbackRate = new FakeParam();
+  loop = false;
+  loopStart = 0;
+  loopEnd = 0;
+  onended = null;
+  start(_when, offset = 0) { this.started = true; this.offset = offset; }
+  stop() { this.stopped = true; this.onended?.(); }
+}
+class FakeAudioContext {
+  state = "suspended";
+  currentTime = 0;
+  destination = {};
+  async resume() { this.state = "running"; }
+  createGain() { return new FakeNode(); }
+  createBiquadFilter() { return new FakeNode(); }
+  createBufferSource() { return new FakeSource(); }
+  async decodeAudioData() { return { duration: 120 }; }
+}
+globalThis.AudioContext = FakeAudioContext;
+
+const audioFile = () => {
+  const file = new Blob([new Uint8Array([0, 1, 2, 3])], { type: "audio/wav" });
+  Object.defineProperty(file, "name", { value: "test-track.wav" });
+  return file;
+};
+
+test("loads, starts, pauses and resumes a deck at its saved position", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  engine.play("A");
+  assert.equal(engine.isPlaying("A"), true);
+  engine.context.currentTime = 5;
+  assert.equal(engine.position("A"), 5);
+  engine.pause("A");
+  assert.equal(engine.isPlaying("A"), false);
+  assert.equal(engine.position("A"), 5);
+  engine.play("A");
+  engine.context.currentTime = 7;
+  assert.equal(engine.position("A"), 7);
+});
+
+test("changes playback rate without jumping the playhead", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  engine.play("A");
+  engine.context.currentTime = 2;
+  engine.setRate("A", 1.5);
+  engine.context.currentTime = 4;
+  assert.equal(engine.position("A"), 5);
+});
+
+test("stores cue points and wraps playback in a timed loop", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  engine.seek("A", 12);
+  assert.equal(engine.setCue("A"), 12);
+  engine.seek("A", 30);
+  assert.equal(engine.returnToCue("A"), 12);
+  engine.seek("A", 0);
+  engine.setLoop("A", true, 4);
+  engine.play("A");
+  engine.context.currentTime = 5;
+  assert.equal(engine.position("A"), 1);
+  assert.equal(engine.isLooping("A"), true);
+  engine.setLoop("A", false);
+  assert.equal(engine.isLooping("A"), false);
+});
+
+test("applies gain, EQ, crossfader and master output controls", async () => {
+  const engine = new DjEngine();
+  await engine.ensureReady();
+  engine.setGain("A", 0.5);
+  engine.setEq("A", "low", -6);
+  engine.setEq("A", "mid", 2);
+  engine.setEq("A", "high", 4);
+  engine.setCrossfader(-1);
+  engine.setMaster(0.6);
+  assert.equal(engine.decks.A.gain.gain.value, 0.5);
+  assert.equal(engine.decks.A.low.gain.value, -6);
+  assert.equal(engine.decks.A.mid.gain.value, 2);
+  assert.equal(engine.decks.A.high.gain.value, 4);
+  assert.equal(engine.crossA.gain.value, 1);
+  assert.ok(Math.abs(engine.crossB.gain.value) < 1e-9);
+  assert.equal(engine.master.gain.value, 0.6);
+});
