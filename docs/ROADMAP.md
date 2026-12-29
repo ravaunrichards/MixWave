@@ -40,8 +40,9 @@ This document distinguishes implemented browser capabilities from features that 
 
 - [x] MixWave CI: dependency audit, TypeScript, unit tests and production build pass on the latest merged main revision.
 - [x] Standalone Render deployment: deployment `dep-dcq3620n74is73ebuasg` is live at MixWave main commit `ef6f2b1fd673a34a6369820dff9853febe72eb53`. The auto-deploy webhook did not fire for the merged source; a manual deploy was required.
-- [x] TIKORA integration PR #725 merged; TIKORA CI, responsive browser smoke, Android/website delivery and audio-service integration workflows passed.
-- [x] TIKORA Render frontend deployment `dep-dcq30lcipgvc73crdes0` is live with the MixWave integration merge commit.
+- [x] TIKORA LIVE bridge PR #725 and waveform/hot-cue integration PR #727 merged.
+- [x] TIKORA CI (106/106), responsive browser smoke (10/10), Android/website delivery (23/23) and post-CI deployment workflow passed.
+- [x] TIKORA Render frontend deployment `dep-dcq398vlot8c73euut0g` is live with commit `0ff6214b8ce2049638a06009cd55ca7830ab64ed`, pinning MixWave `ef6f2b1fd673a34a6369820dff9853febe72eb53`.
 - [ ] Authenticated end-to-end verification that a remote viewer hears the MixWave master track, plus playable local recording export and multi-DJ publisher/revocation tests.
 - [ ] Browser/device matrix verification for Web MIDI and output routing; Web MIDI is not supported in every mobile browser.
 - [ ] Verify standalone and integrated account preference synchronization; standalone browser sessions are origin-scoped and cross-origin sign-out propagation is not implemented.
