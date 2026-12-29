@@ -213,7 +213,7 @@ export default function App() {
         if (active && signed?.signedUrl) avatarUrl = signed.signedUrl;
       }
       if (active) setCanonicalProfile({
-        displayName: data.display_name || String(session.user.user_metadata?.display_name ?? session.user.email ?? "TIKORA user"),
+        displayName: data.display_name || String(account.user.user_metadata?.display_name ?? account.user.email ?? "TIKORA user"),
         username: data.username || String(account.user.user_metadata?.username ?? ""),
         avatarUrl
       });
