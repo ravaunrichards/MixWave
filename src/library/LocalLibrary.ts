@@ -58,7 +58,7 @@ function readDuration(file: File): Promise<number> {
   return new Promise(resolve => {
     const audio = new Audio();
     const objectUrl = URL.createObjectURL(file);
-    const timeout = window.setTimeout(() => finish(0), 8000);
+    let timeout = 0;
     const finish = (duration: number) => {
       window.clearTimeout(timeout);
       audio.onloadedmetadata = null;
@@ -68,6 +68,7 @@ function readDuration(file: File): Promise<number> {
       audio.load();
       resolve(Number.isFinite(duration) ? duration : 0);
     };
+    timeout = window.setTimeout(() => finish(0), 8000);
     audio.preload = "metadata";
     audio.onloadedmetadata = () => finish(audio.duration);
     audio.onerror = () => finish(0);
