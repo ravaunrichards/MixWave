@@ -22,6 +22,7 @@ type DeckNodes = {
   playing: boolean;
   rate: number;
   cue: number;
+  hotCues: (number | null)[];
   loop: { enabled: boolean; start: number; end: number } | null;
 };
 
@@ -66,7 +67,7 @@ export class DjEngine {
         filter.connect(delay);
         delay.connect(delayWet).connect(gain);
         delay.connect(delayFeedback).connect(delay);
-        return { source: null, gain, low, mid, high, filter, delay, delayFeedback, delayWet, buffer: null, bpm: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, loop: null };
+        return { source: null, gain, low, mid, high, filter, delay, delayFeedback, delayWet, buffer: null, bpm: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, hotCues: [null, null, null, null], loop: null };
       };
       master.gain.value = 0.8;
       this.context = context;
@@ -279,6 +280,27 @@ export class DjEngine {
     const deck = this.getDeck(id);
     this.seek(id, deck.cue);
     return deck.cue;
+  }
+
+  setHotCue(id: DeckId, slot: number): number {
+    if (!Number.isInteger(slot) || slot < 0 || slot > 3) throw new Error("Hot cue slot must be between 0 and 3.");
+    const deck = this.getDeck(id);
+    const position = this.position(id);
+    deck.hotCues[slot] = position;
+    return position;
+  }
+
+  triggerHotCue(id: DeckId, slot: number): number | null {
+    if (!Number.isInteger(slot) || slot < 0 || slot > 3) throw new Error("Hot cue slot must be between 0 and 3.");
+    const deck = this.getDeck(id);
+    const position = deck.hotCues[slot];
+    if (position === null) return null;
+    this.seek(id, position);
+    return position;
+  }
+
+  getHotCues(id: DeckId): (number | null)[] {
+    return [...this.getDeck(id).hotCues];
   }
 
   setLoop(id: DeckId, enabled: boolean, seconds = 4): void {
