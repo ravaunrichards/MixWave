@@ -260,7 +260,7 @@ export default function App() {
     if (supabase) await supabase.auth.signOut({ scope: "local" });
     setCanonicalProfile(null);
   };
-  useEffect(() => () => { engine.pause("A"); engine.pause("B"); }, [engine]);
+  useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stopAllSamplerPads(); }, [engine]);
   return (
     <main className="app-shell">
       <header className="topbar">
