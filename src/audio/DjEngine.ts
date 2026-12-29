@@ -40,11 +40,14 @@ export class DjEngine {
         low.connect(mid).connect(high).connect(gain);
         return { source: null, gain, low, mid, high, buffer: null, startedAt: 0, offset: 0, playing: false };
       };
+      master.gain.value = 0.8;
       this.context = context;
       this.master = master;
       this.crossA = crossA;
       this.crossB = crossB;
       this.decks = { A: makeDeck(), B: makeDeck() };
+      this.decks.A.gain.gain.value = 0.85;
+      this.decks.B.gain.gain.value = 0.85;
       this.decks.A.gain.connect(crossA).connect(master);
       this.decks.B.gain.connect(crossB).connect(master);
       master.connect(context.destination);
