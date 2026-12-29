@@ -3,6 +3,8 @@ import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, LogIn, Lo
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, tikoraParentOrigin } from "./lib/supabase";
+import MusicLibraryPanel from "./library/MusicLibraryPanel";
+import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean };
 
@@ -78,6 +80,13 @@ export default function App() {
   const [master, setMaster] = useState(0.8);
   const [muted, setMuted] = useState(false);
   const [tab, setTab] = useState("DJ WORKSPACE");
+  const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [activePlaylistId, setActivePlaylistId] = useState("");
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
   const [session, setSession] = useState<Session | null>(null);
   const [canonicalProfile, setCanonicalProfile] = useState<{ displayName?: string; username?: string; avatarUrl?: string | null } | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -86,6 +95,79 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const embedded = typeof window !== "undefined" && window.parent !== window;
+
+  const refreshLibrary = async () => {
+    const [tracks, nextPlaylists] = await Promise.all([listTracks(), listPlaylists()]);
+    setLibraryTracks(tracks);
+    setPlaylists(nextPlaylists);
+  };
+
+  useEffect(() => {
+    void refreshLibrary().catch(error => setLibraryError(error instanceof Error ? error.message : "Could not open local music library."));
+  }, []);
+
+  const importFiles = async (files: File[]) => {
+    setImporting(true);
+    setLibraryError("");
+    const failures: string[] = [];
+    for (const file of files) {
+      try { await importAudioFile(file); }
+      catch (error) { failures.push(error instanceof Error ? error.message : `Could not import ${file.name}`); }
+    }
+    try { await refreshLibrary(); }
+    catch (error) { failures.push(error instanceof Error ? error.message : "Could not refresh local library."); }
+    setLibraryError(failures.join(" "));
+    setImporting(false);
+  };
+
+  const loadLibraryTrack = async (track: LibraryTrack, deck: DeckId) => {
+    try {
+      const file = await getTrackFile(track.id);
+      const duration = await engine.load(deck, file);
+      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false };
+      if (deck === "A") setA(current => ({ ...current, ...patch }));
+      else setB(current => ({ ...current, ...patch }));
+      setTab("DJ WORKSPACE");
+    } catch (error) {
+      setLibraryError(error instanceof Error ? error.message : "Could not load this track into the deck.");
+    }
+  };
+
+  const createLibraryPlaylist = async () => {
+    try {
+      const playlist = await createPlaylist(newPlaylistName);
+      setNewPlaylistName("");
+      setActivePlaylistId(playlist.id);
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not create playlist."); }
+  };
+
+  const addLibraryTrackToPlaylist = async (trackId: string) => {
+    try {
+      if (!activePlaylistId) return;
+      await addTrackToPlaylist(activePlaylistId, trackId);
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not update playlist."); }
+  };
+
+  const deleteLibraryTrack = async (id: string) => {
+    try {
+      await removeTrack(id);
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not remove track."); }
+  };
+
+  const deleteLibraryPlaylist = async (id: string) => {
+    try {
+      await deletePlaylist(id);
+      setActivePlaylistId("");
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not delete playlist."); }
+  };
 
   useEffect(() => {
     if (!supabase) return;
@@ -167,7 +249,24 @@ export default function App() {
               </div>
             </section>
             <div className="lower-grid"><div className="feature-card"><div className="feature-icon"><Music2 /></div><div><strong>LOCAL MUSIC</strong><p>Load audio directly from your device. Your files stay local.</p></div></div><div className="feature-card"><div className="feature-icon"><Headphones /></div><div><strong>HEADPHONE CUEING</strong><p>Dedicated cue output requires a supported multi-output audio device.</p></div></div><div className="feature-card"><div className="feature-icon"><Radio /></div><div><strong>LIVE BROADCAST</strong><p>Broadcast integration is planned; no stream is active.</p></div></div></div>
-          </> : <div className="coming-panel"><div className="coming-icon"><Waves size={28} /></div><h2>{tab}</h2><p>This workspace is reserved in the MixWave architecture. It will be connected to its dedicated service as that module is implemented.</p><span>FOUNDATION IN PROGRESS</span></div>}
+          </> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
+            tracks={libraryTracks}
+            playlists={playlists}
+            query={libraryQuery}
+            onQueryChange={setLibraryQuery}
+            activePlaylistId={activePlaylistId}
+            onActivePlaylistChange={setActivePlaylistId}
+            newPlaylistName={newPlaylistName}
+            onNewPlaylistNameChange={setNewPlaylistName}
+            importing={importing}
+            error={libraryError}
+            onImport={files => void importFiles(files)}
+            onLoad={(track, deck) => void loadLibraryTrack(track, deck)}
+            onDeleteTrack={id => void deleteLibraryTrack(id)}
+            onCreatePlaylist={() => void createLibraryPlaylist()}
+            onAddToPlaylist={id => void addLibraryTrackToPlaylist(id)}
+            onDeletePlaylist={id => void deleteLibraryPlaylist(id)}
+          /> : <div className="coming-panel"><div className="coming-icon"><Waves size={28} /></div><h2>{tab}</h2><p>This workspace is reserved in the MixWave architecture. It will be connected to its dedicated service as that module is implemented.</p><span>FOUNDATION IN PROGRESS</span></div>}
         </section>
       </div>
       {authOpen && !embedded && <div className="auth-backdrop" role="presentation" onClick={() => setAuthOpen(false)}><section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={event => event.stopPropagation()}><button className="auth-close" onClick={() => setAuthOpen(false)} aria-label="Close sign-in">×</button><div className="eyebrow">ONE TIKORA ACCOUNT</div><h2 id="auth-title">Sign in to MixWave</h2><p>Use your existing TIKORA account. Your music files remain on this device.</p><label>Email<input type="email" autoComplete="username" value={authEmail} onChange={event => setAuthEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" value={authPassword} onChange={event => setAuthPassword(event.target.value)} /></label>{authError && <div className="auth-error" role="alert">{authError}</div>}<button className="sign-in-submit" disabled={authBusy || !authEmail.trim() || !authPassword} onClick={() => void submitSignIn()}>{authBusy ? "SIGNING IN…" : "SIGN IN"}</button></section></div>}
