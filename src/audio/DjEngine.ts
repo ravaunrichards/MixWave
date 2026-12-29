@@ -2,7 +2,9 @@ import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp.ts";
 
 export type DeckId = "A" | "B";
 
-type SamplerPadNodes = { buffer: AudioBuffer | null; gain: GainNode; source: AudioBufferSourceNode | null; playing: boolean };\n\ntype DeckNodes = {
+type SamplerPadNodes = { buffer: AudioBuffer | null; gain: GainNode; source: AudioBufferSourceNode | null; playing: boolean };
+
+type DeckNodes = {
   source: AudioBufferSourceNode | null;
   gain: GainNode;
   low: BiquadFilterNode;
@@ -22,7 +24,8 @@ export class DjEngine {
   private master: GainNode | null = null;
   private crossA: GainNode | null = null;
   private crossB: GainNode | null = null;
-  private decks: Record<DeckId, DeckNodes> | null = null;\n  private samplerPads: SamplerPadNodes[] | null = null;
+  private decks: Record<DeckId, DeckNodes> | null = null;
+  private samplerPads: SamplerPadNodes[] | null = null;
 
   async ensureReady(): Promise<void> {
     if (!this.context) {
@@ -50,7 +53,13 @@ export class DjEngine {
       this.master = master;
       this.crossA = crossA;
       this.crossB = crossB;
-      this.decks = { A: makeDeck(), B: makeDeck() };\n      this.samplerPads = Array.from({ length: 4 }, () => {\n        const gain = context.createGain();\n        gain.gain.value = 0.8;\n        gain.connect(master);\n        return { buffer: null, gain, source: null, playing: false };\n      });
+      this.decks = { A: makeDeck(), B: makeDeck() };
+      this.samplerPads = Array.from({ length: 4 }, () => {
+        const gain = context.createGain();
+        gain.gain.value = 0.8;
+        gain.connect(master);
+        return { buffer: null, gain, source: null, playing: false };
+      });
       this.decks.A.gain.gain.value = 0.85;
       this.decks.B.gain.gain.value = 0.85;
       this.decks.A.gain.connect(crossA).connect(master);
