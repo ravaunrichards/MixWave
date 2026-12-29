@@ -4,6 +4,7 @@ import { DjEngine, type DeckId } from "./audio/DjEngine";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, tikoraParentOrigin } from "./lib/supabase";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
+import SamplerPanel from "./library/SamplerPanel";
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean };
@@ -264,13 +265,13 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="MixWave home"><span className="brand-mark"><Waves size={22} /></span><span>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></span></a>
-        <nav className="top-nav">{["DJ WORKSPACE", "MUSIC LIBRARY", "LIBRARY CENTER", "SOCIAL"].map(item => <button key={item} className={tab === item ? "nav-active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+        <nav className="top-nav">{["DJ WORKSPACE", "MUSIC LIBRARY", "SAMPLER", "LIBRARY CENTER", "SOCIAL"].map(item => <button key={item} className={tab === item ? "nav-active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
         <div className="top-actions"><span className="connection"><i /> LOCAL ENGINE</span><button className="round-button" aria-label="Settings"><Settings2 size={18} /></button>{session ? <button className="account-chip" onClick={() => void signOut()} title="Sign out of MixWave">{canonicalProfile?.avatarUrl ? <img src={canonicalProfile.avatarUrl} alt="" /> : <span className="avatar">MW</span>}<span>{canonicalProfile?.displayName || session.user.user_metadata?.display_name || session.user.email || "TIKORA account"}</span><LogOut size={14} /></button> : embedded ? <span className="account-connecting">TIKORA SESSION</span> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setAuthError(""); }}><LogIn size={15} /> SIGN IN</button>}</div>
       </header>
       <div className="workspace">
         <aside className="sidebar">
           <div className="side-label">WORKSPACES</div>
-          {([["DJ WORKSPACE", Disc3], ["MUSIC LIBRARY", Library], ["LIBRARY CENTER", AudioLines], ["BROADCAST", Radio], ["AUDIO DEVICES", Headphones]] as const).map(([label, Icon]) => <button key={label as string} className={tab === label ? "side-active" : ""} onClick={() => setTab(label as string)}><Icon size={17} />{label as string}</button>)}
+          {([["DJ WORKSPACE", Disc3], ["MUSIC LIBRARY", Library], ["SAMPLER", AudioLines], ["LIBRARY CENTER", AudioLines], ["BROADCAST", Radio], ["AUDIO DEVICES", Headphones]] as const).map(([label, Icon]) => <button key={label as string} className={tab === label ? "side-active" : ""} onClick={() => setTab(label as string)}><Icon size={17} />{label as string}</button>)}
           <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><p><Activity size={14} /> Audio engine ready on interaction</p><p><Mic2 size={14} /> Microphone not connected</p></div>
         </aside>
         <section className="main-stage">
@@ -290,7 +291,7 @@ export default function App() {
               </div>
             </section>
             <div className="lower-grid"><div className="feature-card"><div className="feature-icon"><Music2 /></div><div><strong>LOCAL MUSIC</strong><p>Load audio directly from your device. Your files stay local.</p></div></div><div className="feature-card"><div className="feature-icon"><Headphones /></div><div><strong>HEADPHONE CUEING</strong><p>Dedicated cue output requires a supported multi-output audio device.</p></div></div><div className="feature-card"><div className="feature-icon"><Radio /></div><div><strong>LIVE BROADCAST</strong><p>Broadcast integration is planned; no stream is active.</p></div></div></div>
-          </> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
+          </> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
             tracks={libraryTracks}
             playlists={playlists}
             query={libraryQuery}
