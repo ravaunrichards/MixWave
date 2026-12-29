@@ -295,10 +295,10 @@ export default function App() {
               </>}
             </div>
             <section className="mixer">
-              <div className="mixer-heading"><div><SlidersHorizontal size={17} /><strong>MASTER MIXER</strong></div><span>2-CHANNEL</span></div>
+              <div className="mixer-heading"><div><SlidersHorizontal size={17} /><strong>MASTER MIXER</strong></div><span>{deckMode === 4 ? "4-DECK GROUP MIX" : "2-CHANNEL"}</span></div>
               <div className="mixer-main">
                 <div className="channel"><span>{deckMode === 4 ? "DECK A / C" : "DECK A"}</span><div className="meter"><i style={{ height: a.playing || (deckMode === 4 && c.playing) ? "72%" : "8%" }} /></div><strong>{Math.round((a.gain + (deckMode === 4 ? c.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong></div>
-                <div className="cross-control"><label htmlFor="crossfader">CROSSFADER</label><input id="crossfader" type="range" min="-1" max="1" step="0.01" value={cross} onChange={e => { const v = Number(e.target.value); setCross(v); engine.setCrossfader(v); }} /><div className="cross-labels"><span>A</span><span>CENTER</span><span>B</span></div></div>
+                <div className="cross-control"><label htmlFor="crossfader">CROSSFADER</label><input id="crossfader" type="range" min="-1" max="1" step="0.01" value={cross} onChange={e => { const v = Number(e.target.value); setCross(v); engine.setCrossfader(v); }} /><div className="cross-labels"><span>{deckMode === 4 ? "A / C" : "A"}</span><span>CENTER</span><span>{deckMode === 4 ? "B / D" : "B"}</span></div></div>
                 <div className="channel"><span>{deckMode === 4 ? "DECK B / D" : "DECK B"}</span><div className="meter"><i style={{ height: b.playing || (deckMode === 4 && d.playing) ? "64%" : "8%" }} /></div><strong>{Math.round((b.gain + (deckMode === 4 ? d.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong></div>
                 <div className="master-control"><label>MASTER</label><button className="mute-button" onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button><input aria-label="Master volume" type="range" min="0" max="1" step="0.01" value={master} onChange={e => { const v = Number(e.target.value); setMaster(v); if (!muted) engine.setMaster(v); }} /></div>
               </div>
