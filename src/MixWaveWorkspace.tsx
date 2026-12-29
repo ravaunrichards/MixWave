@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
+import SamplerPanel from "./library/SamplerPanel";
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 import "./embedded.css";
 
@@ -87,7 +88,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
-  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY">("DJ WORKSPACE");
+  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER">("DJ WORKSPACE");
   const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -163,7 +164,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   useEffect(() => () => { engine.stop("A"); engine.stop("B"); }, [engine]);
   return (
     <main className="mixwave-embedded-workspace">
-      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
+      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
           <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><span>LOCAL AUDIO ENGINE</span></div>
