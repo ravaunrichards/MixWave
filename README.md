@@ -15,7 +15,7 @@ This repository starts with a browser-based, local-first DJ workspace:
 
 ## Development
 
-Requirements: Node.js 20.19+ or 22.12+, npm.
+Requirements: Node.js 24+, npm.
 
 ```sh
 npm install
