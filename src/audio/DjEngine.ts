@@ -250,7 +250,7 @@ export class DjEngine {
       for (let sample = start; sample < Math.min(end, samples.length); sample += 1) {
         peak = Math.max(peak, Math.abs(samples[sample]));
       }
-      bars.push(Math.min(1, peak));
+      bars.push(Math.round(Math.min(1, peak) * 10000) / 10000);
     }
     return bars;
   }
