@@ -1,4 +1,4 @@
-export type DeckId = "A" | "B";
+import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp";\n\nexport type DeckId = "A" | "B";
 
 type DeckNodes = {
   source: AudioBufferSourceNode | null;
@@ -38,7 +38,7 @@ export class DjEngine {
         high.type = "highshelf";
         high.frequency.value = 6500;
         low.connect(mid).connect(high).connect(gain);
-        return { source: null, gain, low, mid, high, buffer: null, startedAt: 0, offset: 0, playing: false };
+        return { source: null, gain, low, mid, high, buffer: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, loop: null };
       };
       master.gain.value = 0.8;
       this.context = context;
@@ -125,14 +125,14 @@ export class DjEngine {
     const deck = this.getDeck(id);
     if (!deck.buffer) return 0;
     if (!deck.playing || !this.context) return deck.offset;
-    return Math.min(deck.buffer.duration, deck.offset + this.context.currentTime - deck.startedAt);
+    const elapsed = this.context.currentTime - deck.startedAt;\n    if (deck.loop?.enabled) return loopedPosition(deck.offset, elapsed, deck.rate, deck.loop.start, deck.loop.end);\n    return Math.min(deck.buffer.duration, deck.offset + elapsed * deck.rate);
   }
 
   duration(id: DeckId): number {
     return this.getDeck(id).buffer?.duration ?? 0;
   }
 
-  setGain(id: DeckId, value: number): void {
+  setRate(id: DeckId, value: number): void {\n    const deck = this.getDeck(id);\n    const next = clamp(value, 0.5, 1.5);\n    if (deck.playing && this.context && deck.source) {\n      deck.offset = this.position(id);\n      deck.startedAt = this.context.currentTime;\n      deck.source.playbackRate.setTargetAtTime(next, this.context.currentTime, 0.015);\n    }\n    deck.rate = next;\n  }\n\n  setCue(id: DeckId): number {\n    const deck = this.getDeck(id);\n    deck.cue = this.position(id);\n    return deck.cue;\n  }\n\n  returnToCue(id: DeckId): number {\n    const deck = this.getDeck(id);\n    this.seek(id, deck.cue);\n    return deck.cue;\n  }\n\n  setLoop(id: DeckId, enabled: boolean, seconds = 4): void {\n    const deck = this.getDeck(id);\n    if (!deck.buffer) return;\n    if (!enabled) {\n      const current = this.position(id);\n      deck.loop = null;\n      if (deck.playing) this.seek(id, current);\n      return;\n    }\n    const end = Math.min(deck.buffer.duration, Math.max(0.05, this.position(id) + seconds));\n    const start = Math.max(0, end - seconds);\n    if (end - start < 0.05) return;\n    deck.loop = { enabled: true, start, end };\n    if (deck.playing) {\n      this.pause(id);\n      deck.offset = start;\n      this.play(id);\n    }\n  }\n\n  isLooping(id: DeckId): boolean {\n    return Boolean(this.getDeck(id).loop?.enabled);\n  }\n\n  setGain(id: DeckId, value: number): void {
     this.getDeck(id).gain.gain.setTargetAtTime(value, this.context?.currentTime ?? 0, 0.015);
   }
 
