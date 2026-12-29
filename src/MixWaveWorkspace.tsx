@@ -182,7 +182,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
             </div>
           </section>
           <div className="mw-workspace-foot"><span>LOCAL-FIRST PLAYBACK</span><span>Cloud services remain separate from the audio engine.</span></div>
-        </> : <MusicLibraryPanel
+        </> : view === "MUSIC LIBRARY" ? <MusicLibraryPanel
           tracks={libraryTracks}
           playlists={playlists}
           query={libraryQuery}
@@ -201,7 +201,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
           onCreatePlaylist={() => void createLibraryPlaylist()}
           onAddToPlaylist={id => void addLibraryTrackToPlaylist(id)}
           onDeletePlaylist={id => void deleteLibraryPlaylist(id)}
-        />}
+        /> : <SamplerPanel engine={engine} />}
       </div>    </main>
   );
 }
