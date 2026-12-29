@@ -5,7 +5,7 @@
 ## Current foundation
 
 This repository starts with a browser-based, local-first DJ workspace:
-- Two independent audio decks with local audio-file loading.
+- Two/four independent audio decks with local audio-file loading and grouped crossfader routing.
 - Persistent local music library using IndexedDB, searchable tracks and manual playlists.
 - Load library tracks directly into either deck; imported audio stays on the device.
 - Play, pause, cue-to-start, track position and seek controls.
