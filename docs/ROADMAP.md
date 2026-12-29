@@ -43,8 +43,9 @@ This roadmap records the complete target scope. A listed item is not complete un
 - [ ] Keep chat/network failures isolated from the audio engine.
 
 ## TIKORA integration and operations
-- [ ] Full-page MixWave entry in TIKORA navigation.
-- [ ] Reuse TIKORA authentication, shared profile, Supabase and LiveKit configuration.
+- [x] Full-page MixWave entry in TIKORA navigation through the shared Git submodule component.
+- [x] Reuse the active TIKORA authentication context and canonical profile in the integrated workspace.
+- [ ] Connect future cloud library, collaboration and broadcast APIs to TIKORA's existing Supabase and LiveKit services.
 - [ ] Admin Centre controls and permission checks.
 - [ ] Preserve existing TIKORA Merchant & Payments functionality if monetization is added.
 - [ ] Versioned migrations, CI/CD, health checks, monitoring, security review and production verification.
