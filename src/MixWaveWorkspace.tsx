@@ -92,6 +92,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   const [c, setC] = useState(initialDeck);
   const [d, setD] = useState(initialDeck);
   const [deckMode, setDeckMode] = useState<2 | 4>(2);
+  const toggleDeckMode = () => { if (deckMode === 4) { engine.pause("C"); engine.pause("D"); setC(current => ({ ...current, playing: false })); setD(current => ({ ...current, playing: false })); setDeckMode(2); } else setDeckMode(4); };
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
@@ -176,7 +177,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
       {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
-          <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={() => setDeckMode(current => current === 2 ? 4 : 2)}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
+          <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
           <div className={deckMode === 4 ? "mw-deck-grid mw-deck-grid-four" : "mw-deck-grid"}>
             <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} />
             <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} />
