@@ -47,7 +47,7 @@ function PerformanceDeck({ id, state, engine, onChange, syncTargetBpm }: {
     if (!file) return;
     try {
       const duration = await engine.load(id, file);
-      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(id) });
+      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, waveform: engine.waveform(id, 84), cue: 0, looping: false, bpm: engine.getBpm(id) });
       setPosition(0);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "This audio file could not be decoded.");
