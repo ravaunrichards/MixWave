@@ -38,7 +38,6 @@ export class DjEngine {
         high.type = "highshelf";
         high.frequency.value = 6500;
         low.connect(mid).connect(high).connect(gain);
-        gain.connect(master);
         return { source: null, gain, low, mid, high, buffer: null, startedAt: 0, offset: 0, playing: false };
       };
       this.context = context;
@@ -88,6 +87,7 @@ export class DjEngine {
     const deck = this.getDeck(id);
     if (!this.context || !deck.playing) return;
     deck.offset = this.position(id);
+    if (deck.source) deck.source.onended = null;
     deck.source?.stop();
     deck.source = null;
     deck.playing = false;
@@ -109,7 +109,8 @@ export class DjEngine {
     const deck = this.getDeck(id);
     const wasPlaying = deck.playing;
     this.pause(id);
-    deck.offset = Math.max(0, Math.min(seconds, deck.buffer?.duration ?? 0));
+    const maxPosition = Math.max(0, (deck.buffer?.duration ?? 0) - 0.01);
+    deck.offset = Math.max(0, Math.min(seconds, maxPosition));
     if (wasPlaying) this.play(id);
   }
 
