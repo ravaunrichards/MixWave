@@ -32,7 +32,7 @@ function openDatabase(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => { databasePromise = null; reject(request.error ?? new Error("Could not open local music library.")); };
-    request.onblocked = () => reject(new Error("The local music library is busy in another tab. Close the other MixWave tab and retry."));
+    request.onblocked = () => { databasePromise = null; reject(new Error("The local music library is busy in another tab. Close the other MixWave tab and retry.")); };
   });
   return databasePromise;
 }
@@ -58,7 +58,11 @@ function readDuration(file: File): Promise<number> {
   return new Promise(resolve => {
     const audio = new Audio();
     const objectUrl = URL.createObjectURL(file);
+    const timeout = window.setTimeout(() => finish(0), 8000);
     const finish = (duration: number) => {
+      window.clearTimeout(timeout);
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
       URL.revokeObjectURL(objectUrl);
       audio.removeAttribute("src");
       audio.load();
