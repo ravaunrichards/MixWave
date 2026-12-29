@@ -79,7 +79,7 @@ export default function App() {
       <div className="workspace">
         <aside className="sidebar">
           <div className="side-label">WORKSPACES</div>
-          {[["DJ WORKSPACE", Disc3], ["MUSIC LIBRARY", Library], ["LIBRARY CENTER", AudioLines], ["BROADCAST", Radio], ["AUDIO DEVICES", Headphones]].map(([label, Icon]) => <button key={label as string} className={tab === label ? "side-active" : ""} onClick={() => setTab(label as string)}><Icon size={17} />{label as string}</button>)}
+          {[["DJ WORKSPACE", Disc3], ["MUSIC LIBRARY", Library], ["LIBRARY CENTER", AudioLines], ["BROADCAST", Radio], ["AUDIO DEVICES", Headphones]] as const).map(([label, Icon]) => <button key={label as string} className={tab === label ? "side-active" : ""} onClick={() => setTab(label as string)}><Icon size={17} />{label as string}</button>)}
           <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><p><Activity size={14} /> Audio engine ready on interaction</p><p><Mic2 size={14} /> Microphone not connected</p></div>
         </aside>
         <section className="main-stage">
