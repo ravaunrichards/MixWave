@@ -10,6 +10,10 @@ type DeckNodes = {
   low: BiquadFilterNode;
   mid: BiquadFilterNode;
   high: BiquadFilterNode;
+  filter: BiquadFilterNode;
+  delay: DelayNode;
+  delayFeedback: GainNode;
+  delayWet: GainNode;
   buffer: AudioBuffer | null;
   startedAt: number;
   offset: number;
@@ -38,6 +42,10 @@ export class DjEngine {
         const low = context.createBiquadFilter();
         const mid = context.createBiquadFilter();
         const high = context.createBiquadFilter();
+        const filter = context.createBiquadFilter();
+        const delay = context.createDelay(2);
+        const delayFeedback = context.createGain();
+        const delayWet = context.createGain();
         low.type = "lowshelf";
         low.frequency.value = 180;
         mid.type = "peaking";
@@ -45,8 +53,17 @@ export class DjEngine {
         mid.Q.value = 0.8;
         high.type = "highshelf";
         high.frequency.value = 6500;
-        low.connect(mid).connect(high).connect(gain);
-        return { source: null, gain, low, mid, high, buffer: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, loop: null };
+        filter.type = "lowpass";
+        filter.frequency.value = 20000;
+        delay.delayTime.value = 0.35;
+        delayFeedback.gain.value = 0;
+        delayWet.gain.value = 0;
+        low.connect(mid).connect(high).connect(filter);
+        filter.connect(gain);
+        filter.connect(delay);
+        delay.connect(delayWet).connect(gain);
+        delay.connect(delayFeedback).connect(delay);
+        return { source: null, gain, low, mid, high, filter, delay, delayFeedback, delayWet, buffer: null, startedAt: 0, offset: 0, playing: false, rate: 1, cue: 0, loop: null };
       };
       master.gain.value = 0.8;
       this.context = context;
@@ -258,6 +275,20 @@ export class DjEngine {
       throw new Error("Sampler pad index must be between 0 and 3.");
     }
     return this.samplerPads[index];
+  }
+
+  setFilter(id: DeckId, value: number): void {
+    const deck = this.getDeck(id);
+    const frequency = 200 * Math.pow(100, clamp(value, 0, 1));
+    deck.filter.frequency.setTargetAtTime(frequency, this.context?.currentTime ?? 0, 0.02);
+  }
+
+  setEcho(id: DeckId, value: number): void {
+    const deck = this.getDeck(id);
+    const amount = clamp(value, 0, 1);
+    deck.delay.delayTime.setTargetAtTime(0.35, this.context?.currentTime ?? 0, 0.02);
+    deck.delayFeedback.gain.setTargetAtTime(amount * 0.55, this.context?.currentTime ?? 0, 0.02);
+    deck.delayWet.gain.setTargetAtTime(amount * 0.45, this.context?.currentTime ?? 0, 0.02);
   }
 
   setGain(id: DeckId, value: number): void {
