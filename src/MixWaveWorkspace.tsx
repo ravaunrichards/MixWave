@@ -9,22 +9,22 @@ import "./embedded.css";
 
 type DeckState = {
   name: string; duration: number; playing: boolean; gain: number;
-  low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number;
+  low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number; bpm: number | null;
 };
 type Profile = { displayName?: string; username?: string; avatarUrl?: string | null };
 type Props = { profile?: Profile; onClose?: () => void; showHeader?: boolean };
 
 const initialDeck = (): DeckState => ({
   name: "Load a track to begin", duration: 0, playing: false, gain: 0.85,
-  low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0
+  low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0, bpm: null
 });
 const time = (value: number) => {
   const seconds = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-function PerformanceDeck({ id, state, engine, onChange }: {
-  id: DeckId; state: DeckState; engine: DjEngine; onChange: (next: DeckState) => void;
+function PerformanceDeck({ id, state, engine, onChange, syncTargetBpm }: {
+  id: DeckId; state: DeckState; engine: DjEngine; onChange: (next: DeckState) => void; syncTargetBpm: number | null;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [position, setPosition] = useState(0);
@@ -40,7 +40,7 @@ function PerformanceDeck({ id, state, engine, onChange }: {
     if (!file) return;
     try {
       const duration = await engine.load(id, file);
-      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, cue: 0, looping: false });
+      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(id) });
       setPosition(0);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "This audio file could not be decoded.");
@@ -71,6 +71,7 @@ function PerformanceDeck({ id, state, engine, onChange }: {
         <input ref={fileInput} type="file" accept="audio/*" hidden onChange={e => void load(e.target.files?.[0])} />
       </div>
       <div className="mw-performance">
+        <div className="mw-bpm"><span>BPM</span><strong>{state.bpm ? state.bpm.toFixed(1) : "--"}</strong><button disabled={!state.bpm || !syncTargetBpm} onClick={() => { if (syncTargetBpm) { const rate = engine.syncBpm(id, syncTargetBpm); if (rate !== null) update({ rate }); } }}>SYNC</button></div>
         <button className="mw-utility" disabled={!state.duration} onClick={() => update({ cue: engine.setCue(id) })}>SET CUE <small>{time(state.cue)}</small></button>
         <button className={state.looping ? "mw-utility mw-active" : "mw-utility"} disabled={!state.duration} onClick={() => { const next = !state.looping; engine.setLoop(id, next, 4); update({ looping: next }); }}>4 SEC LOOP {state.looping ? "ON" : "OFF"}</button>
         <label className="mw-tempo">PITCH / TEMPO <b>{state.rate.toFixed(2)}×</b><input className="mw-range" type="range" min=".5" max="1.5" step=".01" value={state.rate} onChange={e => { const value = Number(e.target.value); engine.setRate(id, value); update({ rate: value }); }} /></label>
@@ -133,7 +134,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
     try {
       const file = await getTrackFile(track.id);
       const duration = await engine.load(deck, file);
-      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false };
+      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(deck) };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
       else if (deck === "B") setB(current => ({ ...current, ...patch }));
       else if (deck === "C") setC(current => ({ ...current, ...patch }));
@@ -181,11 +182,11 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
         {view === "DJ WORKSPACE" ? <>
           <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
           <div className={deckMode === 4 ? "mw-deck-grid mw-deck-grid-four" : "mw-deck-grid"}>
-            <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} />
-            <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} />
+            <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} syncTargetBpm={b.bpm ?? c.bpm ?? d.bpm} />
+            <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} syncTargetBpm={a.bpm ?? c.bpm ?? d.bpm} />
             {deckMode === 4 && <>
-              <PerformanceDeck id="C" state={c} engine={engine} onChange={setC} />
-              <PerformanceDeck id="D" state={d} engine={engine} onChange={setD} />
+              <PerformanceDeck id="C" state={c} engine={engine} onChange={setC} syncTargetBpm={a.bpm ?? b.bpm ?? d.bpm} />
+              <PerformanceDeck id="D" state={d} engine={engine} onChange={setD} syncTargetBpm={a.bpm ?? b.bpm ?? c.bpm} />
             </>}
           </div>
           <section className="mw-mixer">
