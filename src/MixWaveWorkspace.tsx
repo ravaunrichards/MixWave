@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DjEngine, type DeckId } from "./audio/DjEngine";
+import MusicLibraryPanel from "./library/MusicLibraryPanel";
+import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 import "./embedded.css";
 
 type DeckState = {
@@ -85,27 +87,120 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
+  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY">("DJ WORKSPACE");
+  const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [activePlaylistId, setActivePlaylistId] = useState("");
+  const [targetPlaylistId, setTargetPlaylistId] = useState("");
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
+
+  const refreshLibrary = async () => {
+    const [tracks, nextPlaylists] = await Promise.all([listTracks(), listPlaylists()]);
+    setLibraryTracks(tracks);
+    setPlaylists(nextPlaylists);
+  };
+  useEffect(() => {
+    void refreshLibrary().catch(error => setLibraryError(error instanceof Error ? error.message : "Could not open local music library."));
+  }, []);
+  const importFiles = async (files: File[]) => {
+    setImporting(true);
+    setLibraryError("");
+    const failures: string[] = [];
+    for (const file of files) {
+      try { await importAudioFile(file); }
+      catch (error) { failures.push(error instanceof Error ? error.message : `Could not import ${file.name}`); }
+    }
+    try { await refreshLibrary(); }
+    catch (error) { failures.push(error instanceof Error ? error.message : "Could not refresh local library."); }
+    setLibraryError(failures.join(" "));
+    setImporting(false);
+  };
+  const loadLibraryTrack = async (track: LibraryTrack, deck: DeckId) => {
+    try {
+      const file = await getTrackFile(track.id);
+      const duration = await engine.load(deck, file);
+      const patch = { name: track.name, duration, playing: false, cue: 0, looping: false };
+      if (deck === "A") setA(current => ({ ...current, ...patch }));
+      else setB(current => ({ ...current, ...patch }));
+      setView("DJ WORKSPACE");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not load this track."); }
+  };
+  const createLibraryPlaylist = async () => {
+    try {
+      const playlist = await createPlaylist(newPlaylistName);
+      setNewPlaylistName("");
+      setTargetPlaylistId(playlist.id);
+      setActivePlaylistId("");
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not create playlist."); }
+  };
+  const addLibraryTrackToPlaylist = async (trackId: string) => {
+    try {
+      if (!targetPlaylistId) return;
+      await addTrackToPlaylist(targetPlaylistId, trackId);
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not update playlist."); }
+  };
+  const deleteLibraryTrack = async (id: string) => {
+    try { await removeTrack(id); await refreshLibrary(); setLibraryError(""); }
+    catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not remove track."); }
+  };
+  const deleteLibraryPlaylist = async (id: string) => {
+    try {
+      await deletePlaylist(id);
+      if (activePlaylistId === id) setActivePlaylistId("");
+      if (targetPlaylistId === id) setTargetPlaylistId("");
+      await refreshLibrary();
+      setLibraryError("");
+    } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not delete playlist."); }
+  };
+
   useEffect(() => () => { engine.stop("A"); engine.stop("B"); }, [engine]);
   return (
     <main className="mixwave-embedded-workspace">
-      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
+      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
-        <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><span>LOCAL AUDIO ENGINE</span></div>
-        <div className="mw-deck-grid">
-          <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} />
-          <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} />
-        </div>
-        <section className="mw-mixer">
-          <div className="mw-mixer-heading"><span>≡ MASTER MIXER</span><small>2 CHANNEL</small></div>
-          <div className="mw-mixer-controls">
-            <div className="mw-channel"><span>DECK A</span><strong>{Math.round(a.gain * 100)}%</strong><i><b style={{ height: a.playing ? "72%" : "8%" }} /></i></div>
-            <label className="mw-cross">CROSSFADER<input className="mw-range" type="range" min="-1" max="1" step=".01" value={cross} onChange={e => { const value = Number(e.target.value); setCross(value); engine.setCrossfader(value); }} /><span><small>A</small><small>CENTER</small><small>B</small></span></label>
-            <div className="mw-channel"><span>DECK B</span><strong>{Math.round(b.gain * 100)}%</strong><i><b style={{ height: b.playing ? "68%" : "8%" }} /></i></div>
-            <label className="mw-master">MASTER <button onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? "MUTE" : "VOL"}</button><input className="mw-range" type="range" min="0" max="1" step=".01" value={master} onChange={e => { const value = Number(e.target.value); setMaster(value); if (!muted) engine.setMaster(value); }} /></label>
+        {view === "DJ WORKSPACE" ? <>
+          <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><span>LOCAL AUDIO ENGINE</span></div>
+          <div className="mw-deck-grid">
+            <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} />
+            <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} />
           </div>
-        </section>
-        <div className="mw-workspace-foot"><span>LOCAL-FIRST PLAYBACK</span><span>Cloud services remain separate from the audio engine.</span></div>
-      </div>
-    </main>
+          <section className="mw-mixer">
+            <div className="mw-mixer-heading"><span>≡ MASTER MIXER</span><small>2 CHANNEL</small></div>
+            <div className="mw-mixer-controls">
+              <div className="mw-channel"><span>DECK A</span><strong>{Math.round(a.gain * 100)}%</strong><i><b style={{ height: a.playing ? "72%" : "8%" }} /></i></div>
+              <label className="mw-cross">CROSSFADER<input className="mw-range" type="range" min="-1" max="1" step=".01" value={cross} onChange={e => { const value = Number(e.target.value); setCross(value); engine.setCrossfader(value); }} /><span><small>A</small><small>CENTER</small><small>B</small></span></label>
+              <div className="mw-channel"><span>DECK B</span><strong>{Math.round(b.gain * 100)}%</strong><i><b style={{ height: b.playing ? "68%" : "8%" }} /></i></div>
+              <label className="mw-master">MASTER <button onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? "MUTE" : "VOL"}</button><input className="mw-range" type="range" min="0" max="1" step=".01" value={master} onChange={e => { const value = Number(e.target.value); setMaster(value); if (!muted) engine.setMaster(value); }} /></label>
+            </div>
+          </section>
+          <div className="mw-workspace-foot"><span>LOCAL-FIRST PLAYBACK</span><span>Cloud services remain separate from the audio engine.</span></div>
+        </> : <MusicLibraryPanel
+          tracks={libraryTracks}
+          playlists={playlists}
+          query={libraryQuery}
+          onQueryChange={setLibraryQuery}
+          activePlaylistId={activePlaylistId}
+          onActivePlaylistChange={setActivePlaylistId}
+          targetPlaylistId={targetPlaylistId}
+          onTargetPlaylistChange={setTargetPlaylistId}
+          newPlaylistName={newPlaylistName}
+          onNewPlaylistNameChange={setNewPlaylistName}
+          importing={importing}
+          error={libraryError}
+          onImport={files => void importFiles(files)}
+          onLoad={(track, deck) => void loadLibraryTrack(track, deck)}
+          onDeleteTrack={id => void deleteLibraryTrack(id)}
+          onCreatePlaylist={() => void createLibraryPlaylist()}
+          onAddToPlaylist={id => void addLibraryTrackToPlaylist(id)}
+          onDeletePlaylist={id => void deleteLibraryPlaylist(id)}
+        />}
+      </div>    </main>
   );
 }
