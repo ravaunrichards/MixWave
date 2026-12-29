@@ -44,13 +44,20 @@ export class MixRecorder {
 
   stop(): Promise<void> {
     const recorder = this.recorder;
-    if (!recorder || recorder.state !== "recording") return Promise.resolve();
+    if (!recorder) return Promise.resolve();
     return new Promise(resolve => {
-      recorder.addEventListener("stop", () => resolve(), { once: true });
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      recorder.addEventListener("stop", finish, { once: true });
+      if (recorder.state === "inactive") return;
       try { recorder.stop(); } catch {
         this.recorder = null;
         this.onStateChange(false);
-        resolve();
+        finish();
       }
     });
   }
