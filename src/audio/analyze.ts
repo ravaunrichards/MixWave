@@ -8,8 +8,9 @@ export type AudioBufferLike = {
 export function estimateBpm(buffer: AudioBufferLike): number | null {
   const frameSize = 1024;
   const frameRate = buffer.sampleRate / frameSize;
-  const frameCount = Math.floor(buffer.length / frameSize);
-  if (frameCount < frameRate * 6 || !buffer.numberOfChannels) return null;
+  const analysisLength = Math.min(buffer.length, buffer.sampleRate * 90);
+  const frameCount = Math.floor(analysisLength / frameSize);
+  if (!Number.isFinite(frameRate) || frameRate <= 0 || frameCount < frameRate * 6 || !buffer.numberOfChannels) return null;
 
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, channel) => buffer.getChannelData(channel));
   const energy = new Float32Array(frameCount);
