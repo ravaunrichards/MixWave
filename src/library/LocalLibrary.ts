@@ -100,15 +100,6 @@ export async function getTrackFile(id: string): Promise<File> {
   return new File([record.blob], record.originalName, { type: record.type });
 }
 
-function extensionFor(type: string): string {
-  const extensions: Record<string, string> = {
-    "audio/mpeg": ".mp3", "audio/wav": ".wav", "audio/flac": ".flac",
-    "audio/aac": ".aac", "audio/mp4": ".m4a", "audio/ogg": ".ogg",
-    "audio/opus": ".opus", "audio/aiff": ".aiff"
-  };
-  return extensions[type] ?? "";
-}
-
 export async function removeTrack(id: string): Promise<void> {
   await openDatabase().then(db => new Promise<void>((resolve, reject) => {
     const tx = db.transaction(["tracks", "playlists"], "readwrite");
