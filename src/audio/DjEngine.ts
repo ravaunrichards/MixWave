@@ -1,6 +1,6 @@
 import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp.ts";
 
-export type DeckId = "A" | "B";
+export type DeckId = "A" | "B" | "C" | "D";
 
 type SamplerPadNodes = { buffer: AudioBuffer | null; gain: GainNode; source: AudioBufferSourceNode | null; playing: boolean };
 
@@ -70,17 +70,20 @@ export class DjEngine {
       this.master = master;
       this.crossA = crossA;
       this.crossB = crossB;
-      this.decks = { A: makeDeck(), B: makeDeck() };
+      this.decks = { A: makeDeck(), B: makeDeck(), C: makeDeck(), D: makeDeck() };
       this.samplerPads = Array.from({ length: 4 }, () => {
         const gain = context.createGain();
         gain.gain.value = 0.8;
         gain.connect(master);
         return { buffer: null, gain, source: null, playing: false };
       });
-      this.decks.A.gain.gain.value = 0.85;
-      this.decks.B.gain.gain.value = 0.85;
-      this.decks.A.gain.connect(crossA).connect(master);
-      this.decks.B.gain.connect(crossB).connect(master);
+      for (const deck of Object.values(this.decks)) deck.gain.gain.value = 0.85;
+      this.decks.A.gain.connect(crossA);
+      this.decks.C.gain.connect(crossA);
+      this.decks.B.gain.connect(crossB);
+      this.decks.D.gain.connect(crossB);
+      crossA.connect(master);
+      crossB.connect(master);
       master.connect(context.destination);
       this.setCrossfader(0);
     }
