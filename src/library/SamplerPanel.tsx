@@ -34,10 +34,6 @@ export default function SamplerPanel({ engine }: { engine: DjEngine }) {
     else engine.playSamplerPad(index);
     setPads(current => current.map((pad, i) => i === index ? { ...pad, playing: engine.isSamplerPlaying(index) } : pad));
   };
-  const stop = (index: number) => {
-    engine.stopSamplerPad(index);
-    setPads(current => current.map((pad, i) => i === index ? { ...pad, playing: false } : pad));
-  };
   return (
     <section className="sampler-view">
       <div className="sampler-heading"><div><span className="eyebrow">PERFORMANCE TOOLS</span><h2>Sampler</h2><p>Load one-shots, drops, loops and sound effects into four instant trigger pads.</p></div><span className="sampler-count">4 PADS</span></div>
