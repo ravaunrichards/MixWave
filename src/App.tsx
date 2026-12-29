@@ -81,6 +81,9 @@ export default function App() {
   const engine = useMemo(() => new DjEngine(), []);
   const [a, setA] = useState(initialDeck);
   const [b, setB] = useState(initialDeck);
+  const [c, setC] = useState(initialDeck);
+  const [d, setD] = useState(initialDeck);
+  const [deckMode, setDeckMode] = useState<2 | 4>(2);
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(0.8);
   const [muted, setMuted] = useState(false);
@@ -132,7 +135,9 @@ export default function App() {
       const duration = await engine.load(deck, file);
       const patch = { name: track.name, duration, playing: false, cue: 0, looping: false };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
-      else setB(current => ({ ...current, ...patch }));
+      else if (deck === "B") setB(current => ({ ...current, ...patch }));
+      else if (deck === "C") setC(current => ({ ...current, ...patch }));
+      else setD(current => ({ ...current, ...patch }));
       setTab("DJ WORKSPACE");
     } catch (error) {
       setLibraryError(error instanceof Error ? error.message : "Could not load this track into the deck.");
@@ -264,7 +269,7 @@ export default function App() {
     if (supabase) await supabase.auth.signOut({ scope: "local" });
     setCanonicalProfile(null);
   };
-  useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stopAllSamplerPads(); }, [engine]);
+  useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stop("C"); engine.stop("D"); engine.stopAllSamplerPads(); }, [engine]);
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -279,7 +284,7 @@ export default function App() {
           <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><p><Activity size={14} /> Audio engine ready on interaction</p><p><Mic2 size={14} /> Microphone not connected</p></div>
         </aside>
         <section className="main-stage">
-          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="session-chip"><span /> STANDALONE SESSION</div></div>
+          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions"><button className="deck-mode-toggle" onClick={() => setDeckMode(current => current === 2 ? 4 : 2)}>{deckMode} DECK MODE</button><div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
           {tab === "DJ WORKSPACE" ? <>
             <div className="deck-grid">
               <Deck id="A" state={a} engine={engine} onChange={setA} />
@@ -288,9 +293,9 @@ export default function App() {
             <section className="mixer">
               <div className="mixer-heading"><div><SlidersHorizontal size={17} /><strong>MASTER MIXER</strong></div><span>2-CHANNEL</span></div>
               <div className="mixer-main">
-                <div className="channel"><span>DECK A</span><div className="meter"><i style={{ height: a.playing ? "72%" : "8%" }} /></div><strong>{Math.round(a.gain * 100)}%</strong></div>
+                <div className="channel"><span>{deckMode === 4 ? "DECK A / C" : "DECK A"}</span><div className="meter"><i style={{ height: a.playing || (deckMode === 4 && c.playing) ? "72%" : "8%" }} /></div><strong>{Math.round((a.gain + (deckMode === 4 ? c.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong></div>
                 <div className="cross-control"><label htmlFor="crossfader">CROSSFADER</label><input id="crossfader" type="range" min="-1" max="1" step="0.01" value={cross} onChange={e => { const v = Number(e.target.value); setCross(v); engine.setCrossfader(v); }} /><div className="cross-labels"><span>A</span><span>CENTER</span><span>B</span></div></div>
-                <div className="channel"><span>DECK B</span><div className="meter"><i style={{ height: b.playing ? "64%" : "8%" }} /></div><strong>{Math.round(b.gain * 100)}%</strong></div>
+                <div className="channel"><span>{deckMode === 4 ? "DECK B / D" : "DECK B"}</span><div className="meter"><i style={{ height: b.playing || (deckMode === 4 && d.playing) ? "64%" : "8%" }} /></div><strong>{Math.round((b.gain + (deckMode === 4 ? d.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong></div>
                 <div className="master-control"><label>MASTER</label><button className="mute-button" onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button><input aria-label="Master volume" type="range" min="0" max="1" step="0.01" value={master} onChange={e => { const v = Number(e.target.value); setMaster(v); if (!muted) engine.setMaster(v); }} /></div>
               </div>
             </section>
