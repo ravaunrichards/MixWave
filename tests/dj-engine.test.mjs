@@ -34,7 +34,7 @@ class FakeAudioContext {
   createBiquadFilter() { return new FakeNode(); }
   createDelay() { return new FakeNode(); }
   createBufferSource() { return new FakeSource(); }
-  async decodeAudioData() { return { duration: 120 }; }
+  async decodeAudioData() { return { duration: 120, getChannelData: () => new Float32Array([0, 0.25, -0.5, 1, 0.1, 0, -0.8, 0.2]) }; }
 }
 globalThis.AudioContext = FakeAudioContext;
 
@@ -57,6 +57,14 @@ test("loads, starts, pauses and resumes a deck at its saved position", async () 
   engine.play("A");
   engine.context.currentTime = 7;
   assert.equal(engine.position("A"), 7);
+});
+
+test("builds normalized waveform peaks from decoded audio samples", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  assert.deepEqual(engine.waveform("A", 4), [0.25, 1, 0.1, 0.8]);
+  assert.deepEqual(engine.waveform("B", 4), [0, 0, 0, 0]);
+  assert.throws(() => engine.waveform("A", 0), /between 1 and 4096/);
 });
 
 test("changes playback rate without jumping the playhead", async () => {
