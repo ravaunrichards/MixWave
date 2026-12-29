@@ -234,6 +234,27 @@ export class DjEngine {
     return this.decks ? (this.getDeck(id).buffer?.duration ?? 0) : 0;
   }
 
+  /** Return normalized peak amplitudes sampled from the decoded track, not decorative placeholder bars. */
+  waveform(id: DeckId, barCount = 84): number[] {
+    if (!Number.isInteger(barCount) || barCount < 1 || barCount > 4096) {
+      throw new Error("Waveform bar count must be an integer between 1 and 4096.");
+    }
+    const buffer = this.decks ? this.getDeck(id).buffer : null;
+    if (!buffer) return Array.from({ length: barCount }, () => 0);
+    const samples = buffer.getChannelData(0);
+    const bars: number[] = [];
+    for (let bar = 0; bar < barCount; bar += 1) {
+      const start = Math.floor(bar * samples.length / barCount);
+      const end = Math.max(start + 1, Math.floor((bar + 1) * samples.length / barCount));
+      let peak = 0;
+      for (let sample = start; sample < Math.min(end, samples.length); sample += 1) {
+        peak = Math.max(peak, Math.abs(samples[sample]));
+      }
+      bars.push(Math.min(1, peak));
+    }
+    return bars;
+  }
+
   setRate(id: DeckId, value: number): void {
     if (!this.decks) { void this.ensureReady().then(() => this.setRate(id, value)); return; }
     const deck = this.getDeck(id);
