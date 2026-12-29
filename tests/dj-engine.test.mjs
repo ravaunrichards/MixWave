@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DjEngine } from "../src/audio/DjEngine.ts";
+import { estimateBpm } from "../src/audio/analyze.ts";
 
 class FakeParam {
   value = 0;
@@ -181,4 +182,28 @@ test("routes master audio to a selected output device when supported", async () 
   await engine.setOutputDevice("headphones-1");
   assert.equal(engine.supportsOutputSelection(), true);
   assert.equal(engine.context.sinkId, "headphones-1");
+});
+
+test("estimates the tempo of a synthetic 120 BPM click track", () => {
+  const sampleRate = 44100;
+  const duration = 12;
+  const samples = new Float32Array(sampleRate * duration);
+  for (let time = 0; time < duration; time += 0.5) {
+    const start = Math.floor(time * sampleRate);
+    for (let i = 0; i < 256; i += 1) samples[start + i] = Math.sin(i * 0.11) * 0.9;
+  }
+  const buffer = { length: samples.length, sampleRate, numberOfChannels: 1, getChannelData: () => samples };
+  const bpm = estimateBpm(buffer);
+  assert.ok(bpm !== null && Math.abs(bpm - 120) <= 4, `expected approximately 120 BPM, received ${bpm}`);
+});
+
+test("syncs a loaded deck to a reference BPM within safe playback-rate limits", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  engine.decks.A.bpm = 100;
+  assert.equal(engine.getBpm("A"), 100);
+  assert.equal(engine.syncBpm("A", 120), 1.2);
+  assert.equal(engine.decks.A.rate, 1.2);
+  assert.equal(engine.syncBpm("A", 500), 1.5);
+  assert.equal(engine.syncBpm("A", 0), null);
 });
