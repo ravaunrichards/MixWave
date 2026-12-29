@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { DjEngine } from "../audio/DjEngine";
+import "./sampler.css";
 
 type PadState = { name: string; duration: number; loaded: boolean; playing: boolean; volume: number };
 const emptyPad = (): PadState => ({ name: "Empty sampler pad", duration: 0, loaded: false, playing: false, volume: .8 });
