@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, LogIn, LogOut, Mic2, Music2, Pause, Play, Radio, Settings2, SlidersHorizontal, Volume2, VolumeX, Waves } from "lucide-react";
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 import type { Session } from "@supabase/supabase-js";
-import { Room, Track, type LocalTrack } from "livekit-client";
+import { Room, RoomEvent, Track, type LocalTrack } from "livekit-client";
 import { supabase, tikoraParentOrigin } from "./lib/supabase";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
@@ -274,6 +274,7 @@ export default function App() {
   };
 
   const signOut = async () => {
+    if (broadcastRoomRef.current) await stopStandaloneBroadcast();
     if (embedded) {
       window.parent.postMessage({ type: "MIXWAVE_SIGN_OUT_REQUEST" }, tikoraParentOrigin);
       return;
@@ -303,6 +304,14 @@ export default function App() {
       const room = new Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: false });
       try {
         await room.connect(tokenData.url, tokenData.token);
+        room.on(RoomEvent.Disconnected, () => {
+          if (broadcastRoomRef.current !== room) return;
+          broadcastRoomRef.current = null;
+          broadcastTrackRef.current = null;
+          engine.releaseMasterStream();
+          setBroadcastStatus("idle");
+          setBroadcastError("The TIKORA LIVE connection ended. Reconnect to publish the MixWave master mix again.");
+        });
         await engine.ensureReady();
         const stream = engine.getMasterStream();
         const audioTrack = stream.getAudioTracks()[0];
