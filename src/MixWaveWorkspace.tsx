@@ -101,7 +101,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
             <div className="mw-channel"><span>DECK A</span><strong>{Math.round(a.gain * 100)}%</strong><i><b style={{ height: a.playing ? "72%" : "8%" }} /></i></div>
             <label className="mw-cross">CROSSFADER<input className="mw-range" type="range" min="-1" max="1" step=".01" value={cross} onChange={e => { const value = Number(e.target.value); setCross(value); engine.setCrossfader(value); }} /><span><small>A</small><small>CENTER</small><small>B</small></span></label>
             <div className="mw-channel"><span>DECK B</span><strong>{Math.round(b.gain * 100)}%</strong><i><b style={{ height: b.playing ? "68%" : "8%" }} /></i></div>
-            <label className="mw-master">MASTER <button onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? MUTE : VOL}</button><input className="mw-range" type="range" min="0" max="1" step=".01" value={master} onChange={e => { const value = Number(e.target.value); setMaster(value); if (!muted) engine.setMaster(value); }} /></label>
+            <label className="mw-master">MASTER <button onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? "MUTE" : "VOL"}</button><input className="mw-range" type="range" min="0" max="1" step=".01" value={master} onChange={e => { const value = Number(e.target.value); setMaster(value); if (!muted) engine.setMaster(value); }} /></label>
           </div>
         </section>
         <div className="mw-workspace-foot"><span>LOCAL-FIRST PLAYBACK</span><span>Cloud services remain separate from the audio engine.</span></div>
