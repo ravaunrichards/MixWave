@@ -23,3 +23,7 @@ The standalone app requires the same signed-in TIKORA account and an already-liv
 ## Verification
 
 The unit test tests/live-broadcast-bridge.test.mjs verifies that the master bus is connected to one reusable capture destination and that stopping capture disconnects the destination and stops its tracks. Repository CI additionally runs TypeScript checking, the full unit suite, and the production build.
+
+## Local recording and export
+
+The Broadcast workspace also records the post-mixer master stream locally with the browser MediaRecorder API. The user explicitly starts and stops recording; the completed audio is downloaded to the device as WebM/Opus where supported, with an MP4 audio fallback where the browser exposes it. Recording and LIVE publishing can use the same master capture stream concurrently. Closing the workspace finalizes the recording before the capture destination is released. No audio file is uploaded to Supabase, LiveKit or another server by this recording feature.
