@@ -189,30 +189,32 @@ export default function App() {
       if (!embedded) setCanonicalProfile(null);
       return;
     }
+    const client = supabase;
+    const account = session;
     let active = true;
     const loadCanonicalProfile = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from("profiles")
         .select("username,display_name,avatar_url,avatar_path")
-        .eq("id", session.user.id)
+        .eq("id", account.user.id)
         .maybeSingle();
       if (!active) return;
       if (error || !data) {
         setCanonicalProfile({
-          displayName: String(session.user.user_metadata?.display_name ?? session.user.email ?? "TIKORA user"),
-          username: String(session.user.user_metadata?.username ?? ""),
+          displayName: String(account.user.user_metadata?.display_name ?? account.user.email ?? "TIKORA user"),
+          username: String(account.user.user_metadata?.username ?? ""),
           avatarUrl: null
         });
         return;
       }
       let avatarUrl: string | null = data.avatar_url ?? null;
       if (data.avatar_path) {
-        const { data: signed } = await supabase.storage.from("tikora-media").createSignedUrl(data.avatar_path, 3600);
+        const { data: signed } = await client.storage.from("tikora-media").createSignedUrl(data.avatar_path, 3600);
         if (active && signed?.signedUrl) avatarUrl = signed.signedUrl;
       }
       if (active) setCanonicalProfile({
         displayName: data.display_name || String(session.user.user_metadata?.display_name ?? session.user.email ?? "TIKORA user"),
-        username: data.username || String(session.user.user_metadata?.username ?? ""),
+        username: data.username || String(account.user.user_metadata?.username ?? ""),
         avatarUrl
       });
     };
