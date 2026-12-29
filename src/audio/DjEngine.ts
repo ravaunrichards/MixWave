@@ -2,7 +2,7 @@ import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp.ts";
 
 export type DeckId = "A" | "B";
 
-type DeckNodes = {
+type SamplerPadNodes = { buffer: AudioBuffer | null; gain: GainNode; source: AudioBufferSourceNode | null; playing: boolean };\n\ntype DeckNodes = {
   source: AudioBufferSourceNode | null;
   gain: GainNode;
   low: BiquadFilterNode;
@@ -22,7 +22,7 @@ export class DjEngine {
   private master: GainNode | null = null;
   private crossA: GainNode | null = null;
   private crossB: GainNode | null = null;
-  private decks: Record<DeckId, DeckNodes> | null = null;
+  private decks: Record<DeckId, DeckNodes> | null = null;\n  private samplerPads: SamplerPadNodes[] | null = null;
 
   async ensureReady(): Promise<void> {
     if (!this.context) {
@@ -50,7 +50,7 @@ export class DjEngine {
       this.master = master;
       this.crossA = crossA;
       this.crossB = crossB;
-      this.decks = { A: makeDeck(), B: makeDeck() };
+      this.decks = { A: makeDeck(), B: makeDeck() };\n      this.samplerPads = Array.from({ length: 4 }, () => {\n        const gain = context.createGain();\n        gain.gain.value = 0.8;\n        gain.connect(master);\n        return { buffer: null, gain, source: null, playing: false };\n      });
       this.decks.A.gain.gain.value = 0.85;
       this.decks.B.gain.gain.value = 0.85;
       this.decks.A.gain.connect(crossA).connect(master);
@@ -186,6 +186,62 @@ export class DjEngine {
 
   isLooping(id: DeckId): boolean {
     return Boolean(this.getDeck(id).loop?.enabled);
+  }
+
+  async loadSamplerPad(index: number, file: File): Promise<number> {
+    await this.ensureReady();
+    const buffer = await this.context!.decodeAudioData(await file.arrayBuffer());
+    this.stopSamplerPad(index);
+    const pad = this.getSamplerPad(index);
+    pad.buffer = buffer;
+    return buffer.duration;
+  }
+
+  playSamplerPad(index: number): void {
+    const pad = this.getSamplerPad(index);
+    if (!this.context || !pad.buffer || pad.playing) return;
+    const source = this.context.createBufferSource();
+    source.buffer = pad.buffer;
+    source.connect(pad.gain);
+    source.onended = () => {
+      if (pad.source === source) {
+        pad.source = null;
+        pad.playing = false;
+      }
+    };
+    pad.source = source;
+    pad.playing = true;
+    source.start();
+  }
+
+  stopSamplerPad(index: number): void {
+    const pad = this.getSamplerPad(index);
+    if (pad.source) {
+      pad.source.onended = null;
+      try { pad.source.stop(); } catch { /* already stopped */ }
+    }
+    pad.source = null;
+    pad.playing = false;
+  }
+
+  setSamplerVolume(index: number, value: number): void {
+    const pad = this.getSamplerPad(index);
+    pad.gain.gain.setTargetAtTime(clamp(value, 0, 1), this.context?.currentTime ?? 0, 0.015);
+  }
+
+  isSamplerLoaded(index: number): boolean {
+    return Boolean(this.getSamplerPad(index).buffer);
+  }
+
+  isSamplerPlaying(index: number): boolean {
+    return this.getSamplerPad(index).playing;
+  }
+
+  private getSamplerPad(index: number): SamplerPadNodes {
+    if (!this.samplerPads || !Number.isInteger(index) || index < 0 || index >= this.samplerPads.length) {
+      throw new Error("Sampler pad index must be between 0 and 3.");
+    }
+    return this.samplerPads[index];
   }
 
   setGain(id: DeckId, value: number): void {
