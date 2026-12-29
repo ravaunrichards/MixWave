@@ -10,7 +10,7 @@
 ## Runtime layers
 
 1. **Presentation** — React/TypeScript standalone and embedded workspaces, responsive controls, settings and skin selection.
-2. **Browser audio engine** — Web Audio API deck playback, gain/EQ, crossfader groups, filter/echo processing, local sampler and a shared post-mixer master bus. This is a functional browser implementation, not a guarantee of professional low-latency performance.
+2. **Browser audio engine** — Web Audio API deck playback, gain/EQ, crossfader groups, filter/echo processing, local sampler, four hot-cue slots per deck, decoded-audio peak waveform extraction and a shared post-mixer master bus. This is a functional browser implementation, not a guarantee of professional low-latency performance.
 3. **Capture adapters** — the master bus can be routed to a MediaStreamAudioDestinationNode for LIVE publishing and local MediaRecorder export. Local recording and LIVE publishing can consume the same stream concurrently. The stream is released only after active consumers finish.
 4. **Hardware adapter** — Web MIDI access with learnable Note On and Control Change mappings for transport, cue, loop, crossfader, master and deck gain. Mappings are stored locally; SysEx is not requested.
 5. **TIKORA integration** — the embedded component receives the canonical profile, existing Supabase client, active LiveKit room and server-derived publisher capability. It does not create another auth provider, Supabase project, LiveKit project or room-token service.
