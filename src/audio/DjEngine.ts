@@ -32,6 +32,7 @@ export class DjEngine {
   private crossB: GainNode | null = null;
   private decks: Record<DeckId, DeckNodes> | null = null;
   private samplerPads: SamplerPadNodes[] | null = null;
+  private masterStreamDestination: MediaStreamAudioDestinationNode | null = null;
 
   async ensureReady(): Promise<void> {
     if (!this.context) {
@@ -90,6 +91,26 @@ export class DjEngine {
       this.setCrossfader(0);
     }
     if (this.context.state !== "running") await this.context.resume();
+  }
+
+  /** Create a local-only capture of the post-mixer master output for an authorized live publisher. */
+  getMasterStream(): MediaStream {
+    if (!this.context || !this.master) throw new Error("Start the MixWave audio engine before publishing its master mix.");
+    if (!this.masterStreamDestination) {
+      const destination = this.context.createMediaStreamDestination();
+      this.master.connect(destination);
+      this.masterStreamDestination = destination;
+    }
+    return this.masterStreamDestination.stream;
+  }
+
+  /** Release the capture destination and its tracks when the live publication ends. */
+  releaseMasterStream(): void {
+    const destination = this.masterStreamDestination;
+    if (!destination) return;
+    try { this.master?.disconnect(destination); } catch { /* destination may already be disconnected */ }
+    for (const track of destination.stream.getTracks()) track.stop();
+    this.masterStreamDestination = null;
   }
 
   supportsOutputSelection(): boolean {
