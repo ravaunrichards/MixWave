@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, Mic2, Music2, Pause, Play, Radio, Settings2, SlidersHorizontal, Volume2, VolumeX, Waves } from "lucide-react";
 import { DjEngine, type DeckId } from "./audio/DjEngine";
 
-type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number };
+type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean };
 
-const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0 });
+const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false });
 const fmt = (seconds: number) => {
   if (!Number.isFinite(seconds)) return "00:00";
   const s = Math.max(0, Math.floor(seconds));
@@ -49,13 +49,13 @@ function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; e
       <div className="waveform" aria-label={`Deck ${id} waveform visualization`}><div className="wave-progress" style={{ width: state.duration ? `${Math.min(100, position / state.duration * 100)}%` : "0%" }} />{Array.from({ length: 84 }, (_, i) => <i key={i} style={{ height: `${18 + Math.abs(Math.sin(i * 12.9898 + (id === "A" ? 0 : 2.4)) * Math.cos(i * 0.43)) * 78}%` }} />)}</div>
       <input className="seek" aria-label={`Seek deck ${id}`} type="range" min="0" max={Math.max(0.1, state.duration)} step="0.1" value={Math.min(position, state.duration || 0)} onChange={e => seek(Number(e.target.value))} />
       <div className="transport">
-        <button className="icon-button" onClick={() => seek(0)} aria-label="Return to start"><span>↺</span></button>
+        <button className="icon-button" onClick={() => { const cue = engine.returnToCue(id); setPosition(cue); }} aria-label="Return to cue point">CUE</button>
         <button className="play-button" onClick={() => void toggle()} disabled={!state.duration}>{state.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</button>
         <button className="icon-button" onClick={() => { engine.pause(id); seek(0); update({ playing: false }); }} aria-label="Stop"><span>■</span></button>
         <button className="load-button" onClick={() => input.current?.click()}><FolderOpen size={16} /> LOAD TRACK</button>
         <input ref={input} type="file" accept="audio/*" hidden onChange={e => void load(e.target.files?.[0])} />
       </div>
-      <div className="deck-controls">
+      <div className="performance-controls">\n        <button className="utility-button" disabled={!state.duration} onClick={() => { const cue = engine.setCue(id); update({ cue }); }}>SET CUE <small>{fmt(state.cue)}</small></button>\n        <button className={state.looping ? "utility-button utility-active" : "utility-button"} disabled={!state.duration} onClick={() => { const next = !state.looping; engine.setLoop(id, next, 4); update({ looping: next }); }}>4 SEC LOOP {state.looping ? "ON" : "OFF"}</button>\n        <label className="tempo-control">PITCH / TEMPO <strong>{state.rate.toFixed(2)}×</strong><input aria-label={`Deck ${id} playback rate`} type="range" min="0.5" max="1.5" step="0.01" value={state.rate} onChange={e => { const v = Number(e.target.value); engine.setRate(id, v); update({ rate: v }); }} /></label>\n      </div>\n      <div className="deck-controls">
         <label>GAIN <input type="range" min="0" max="1" step="0.01" value={state.gain} onChange={e => { const v = Number(e.target.value); engine.setGain(id, v); update({ gain: v }); }} /></label>
         {(["low", "mid", "high"] as const).map(band => <label key={band}>{band.toUpperCase()} <input type="range" min="-24" max="12" step="1" value={state[band]} onChange={e => { const v = Number(e.target.value); engine.setEq(id, band, v); update({ [band]: v }); }} /></label>)}
       </div>
