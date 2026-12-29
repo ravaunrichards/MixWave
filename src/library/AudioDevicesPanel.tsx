@@ -43,6 +43,7 @@ export default function AudioDevicesPanel({ engine, onMidiAction }: Props) {
   const [midiInputs, setMidiInputs] = useState<{ id: string; name: string | null }[]>([]);
   const [selectedMidiInput, setSelectedMidiInput] = useState("");
   const [midiMappings, setMidiMappings] = useState<MidiBinding[]>([]);
+  const [midiLoaded, setMidiLoaded] = useState(false);
   const [learningAction, setLearningAction] = useState<MidiAction | null>(null);
   const [midiMessage, setMidiMessage] = useState("");
   const [midiError, setMidiError] = useState("");
@@ -84,10 +85,13 @@ export default function AudioDevicesPanel({ engine, onMidiAction }: Props) {
       }
     } catch {
       setMidiError("Saved MIDI mappings could not be read. You can clear and relearn them.");
+    } finally {
+      setMidiLoaded(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!midiLoaded) return;
     try { localStorage.setItem(MIDI_STORAGE_KEY, JSON.stringify(midiMappings)); } catch {
       setMidiError("This browser could not save MIDI mappings locally.");
     }
@@ -103,6 +107,11 @@ export default function AudioDevicesPanel({ engine, onMidiAction }: Props) {
     }
     try {
       await engine.ensureReady();
+      const previousAccess = midiAccessRef.current;
+      if (previousAccess) {
+        previousAccess.onstatechange = null;
+        for (const input of previousAccess.inputs.values()) input.onmidimessage = null;
+      }
       const access = await request.call(navigator, { sysex: false });
       midiAccessRef.current = access;
       const refreshInputs = () => {
