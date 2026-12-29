@@ -117,6 +117,10 @@ export class DjEngine {
     if (wasPlaying) this.play(id);
   }
 
+  isPlaying(id: DeckId): boolean {
+    return this.getDeck(id).playing;
+  }
+
   position(id: DeckId): number {
     const deck = this.getDeck(id);
     if (!deck.buffer) return 0;
