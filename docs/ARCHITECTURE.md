@@ -25,6 +25,7 @@ The first library implementation stores imported audio blobs and metadata in bro
 - User gesture is required to start/resume AudioContext.
 - Local files are decoded in memory and are not uploaded by the initial local playback path.
 - Audio nodes use short target ramps to reduce abrupt gain changes.
+- Four decks are routed as two crossfader groups: A/C on the left and B/D on the right. Each deck has independent gain, three-band EQ, low-pass filter and echo send.
 - Native engine migration must preserve the UI-facing deck contract while moving timing-critical processing out of the browser.
 
 ## TIKORA integration contract
