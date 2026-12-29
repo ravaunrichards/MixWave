@@ -33,7 +33,9 @@ See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), and [Secur
 
 ## TIKORA integration
 
-The standalone product remains independently usable. The future TIKORA integration must use TIKORA's existing authentication, profile, Supabase and LiveKit services through server-side configuration and shared contracts. It must not create duplicate identity or LiveKit projects. Integration is not considered complete until tested in the actual TIKORA application.
+TIKORA pins this repository as the `modules/MixWave` Git submodule and imports the shared `src/MixWaveWorkspace.tsx` component into a full-page feature. The embedded workspace runs inside TIKORA's React context and receives the canonical TIKORA profile; it does not create a second login or transfer session tokens across origins. TIKORA remains the owner of the authenticated session and existing Supabase/LiveKit projects. No new MixWave Supabase project, LiveKit project, or database migrations are created by this UI integration.
+
+The standalone MixWave app remains independently deployable and can authenticate against the same TIKORA Supabase Auth project using the same account credentials. Browser storage is origin-scoped, so a standalone session is not represented as cross-origin single sign-on; the integrated TIKORA feature uses the already-authenticated in-app session directly. Cloud library sync, broadcast and collaboration APIs remain future work until they are implemented and verified.
 
 ## Resource repository
 
