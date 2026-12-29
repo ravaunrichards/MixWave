@@ -40,9 +40,14 @@ export class MixRecorder {
       const blob = new Blob(this.chunks, { type: recorder.mimeType || "audio/webm" });
       this.chunks = [];
       this.recorder = null;
-      if (blob.size > 0) this.download(blob);
-      else this.onError("The recording did not contain audio data.");
-      this.onStateChange(false);
+      try {
+        if (blob.size > 0) this.download(blob);
+        else this.onError("The recording did not contain audio data.");
+      } catch (error) {
+        this.onError(error instanceof Error ? error.message : "The recording could not be exported.");
+      } finally {
+        this.onStateChange(false);
+      }
     };
     recorder.start(1000);
     this.recorder = recorder;
