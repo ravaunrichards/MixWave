@@ -25,7 +25,9 @@
 
 ## TIKORA integration contract
 
-The integrated experience must use TIKORA's existing identity, profile, Supabase and LiveKit projects. Credentials and privileged keys stay server-side. A signed, versioned integration contract should pass the authenticated user/session context and feature permissions. No second login, duplicate Supabase project, or duplicate LiveKit project is acceptable for the integrated mode.
+TIKORA includes this repository as the `modules/MixWave` Git submodule and imports `src/MixWaveWorkspace.tsx` into a full-page feature. The shared component runs in the host React tree, so it receives the canonical profile and TIKORA's existing authenticated application context without a cross-origin token handoff. TIKORA remains the owner of identity, Supabase and LiveKit. No duplicate Supabase project, LiveKit project or MixWave-specific auth database is created.
+
+The standalone entry point uses the same TIKORA Supabase Auth project and account credentials, but its browser session is stored on its own origin; cross-origin SSO is not claimed. Future cloud APIs must accept the TIKORA session through a server-side, least-privilege contract. Privileged keys remain server-side.
 
 ## Module boundaries
 
