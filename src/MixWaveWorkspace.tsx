@@ -134,11 +134,15 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
       setBroadcasting(false);
     }
   };
+  useEffect(() => {
+    if (broadcasting && (!liveRoom || liveRoom.state !== "connected" || !liveRoomCanPublish)) void stopMixWaveBroadcast();
+  }, [broadcasting, liveRoom, liveRoomCanPublish]);
+
   useEffect(() => () => {
     const publishedTrack = publishedTrackRef.current;
     publishedTrackRef.current = null;
-    if (publishedTrack && liveRoom) void liveRoom.localParticipant.unpublishTrack(publishedTrack, true).catch(() => undefined);
-    engine.releaseMasterStream();
+    if (publishedTrack && liveRoom) void liveRoom.localParticipant.unpublishTrack(publishedTrack, true).catch(() => undefined).finally(() => engine.releaseMasterStream());
+    else engine.releaseMasterStream();
   }, [engine, liveRoom]);
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
