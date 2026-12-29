@@ -14,7 +14,7 @@ export default function SamplerPanel({ engine }: { engine: DjEngine }) {
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setPads(current => current.map((pad, index) => ({ ...pad, playing: engine.isSamplerPlaying(index) })));
+      setPads(current => current.map((pad, index) => { const playing = engine.isSamplerPlaying(index); return pad.playing === playing ? pad : { ...pad, playing }; }));
     }, 180);
     return () => window.clearInterval(timer);
   }, [engine]);
