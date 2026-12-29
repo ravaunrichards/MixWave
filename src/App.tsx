@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, Mic2, Music2, Pause, Play, Radio, Settings2, SlidersHorizontal, Volume2, VolumeX, Waves } from "lucide-react";
-import { DjEngine, type DeckId } from "./audio/DjEngine";
+import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, LogIn, LogOut, Mic2, Music2, Pause, Play, Radio, Settings2, SlidersHorizontal, Volume2, VolumeX, Waves } from "lucide-react";
+import { DjEngine, type DeckId } from "./audio/DjEngine";\nimport type { Session } from "@supabase/supabase-js";\nimport { supabase, tikoraParentOrigin } from "./lib/supabase";
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean };
 
@@ -76,13 +76,71 @@ export default function App() {
   const [master, setMaster] = useState(0.8);
   const [muted, setMuted] = useState(false);
   const [tab, setTab] = useState("DJ WORKSPACE");
+  const [session, setSession] = useState<Session | null>(null);
+  const [canonicalProfile, setCanonicalProfile] = useState<{ displayName?: string; username?: string; avatarUrl?: string | null } | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const embedded = typeof window !== "undefined" && window.parent !== window;
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (active) setSession(next);
+    });
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setSession(data.session);
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!embedded || !supabase) return;
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== tikoraParentOrigin || event.source !== window.parent) return;
+      const message = event.data as { type?: string; session?: { access_token?: string; refresh_token?: string }; profile?: { displayName?: string; username?: string; avatarUrl?: string | null } } | null;
+      if (message?.type === "TIKORA_SESSION" && typeof message.session?.access_token === "string" && typeof message.session?.refresh_token === "string") {
+        setCanonicalProfile(message.profile ?? null);
+        void supabase.auth.setSession({ access_token: message.session.access_token, refresh_token: message.session.refresh_token })
+          .then(({ error }) => { if (error) setAuthError("TIKORA could not securely hand off this session. Reopen MixWave from TIKORA."); });
+      } else if (message?.type === "TIKORA_SIGNED_OUT") {
+        setCanonicalProfile(null);
+        void supabase.auth.signOut({ scope: "local" });
+      }
+    };
+    window.addEventListener("message", receive);
+    window.parent.postMessage({ type: "MIXWAVE_READY" }, tikoraParentOrigin);
+    return () => window.removeEventListener("message", receive);
+  }, [embedded]);
+
+  const submitSignIn = async () => {
+    if (!supabase) { setAuthError("TIKORA account sign-in is not configured on this deployment."); return; }
+    setAuthBusy(true);
+    setAuthError("");
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+    setAuthBusy(false);
+    if (error) setAuthError(error.message);
+    else { setAuthOpen(false); setAuthPassword(""); }
+  };
+
+  const signOut = async () => {
+    if (embedded) {
+      window.parent.postMessage({ type: "MIXWAVE_SIGN_OUT_REQUEST" }, tikoraParentOrigin);
+      return;
+    }
+    if (supabase) await supabase.auth.signOut({ scope: "local" });
+    setCanonicalProfile(null);
+  };
   useEffect(() => () => { engine.pause("A"); engine.pause("B"); }, [engine]);
   return (
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="MixWave home"><span className="brand-mark"><Waves size={22} /></span><span>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></span></a>
         <nav className="top-nav">{["DJ WORKSPACE", "MUSIC LIBRARY", "LIBRARY CENTER", "SOCIAL"].map(item => <button key={item} className={tab === item ? "nav-active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
-        <div className="top-actions"><span className="connection"><i /> LOCAL ENGINE</span><button className="round-button" aria-label="Settings"><Settings2 size={18} /></button><div className="avatar">MW</div></div>
+        <div className="top-actions"><span className="connection"><i /> LOCAL ENGINE</span><button className="round-button" aria-label="Settings"><Settings2 size={18} /></button>{session ? <button className="account-chip" onClick={() => void signOut()} title="Sign out of MixWave">{canonicalProfile?.avatarUrl ? <img src={canonicalProfile.avatarUrl} alt="" /> : <span className="avatar">MW</span>}<span>{canonicalProfile?.displayName || session.user.user_metadata?.display_name || session.user.email || "TIKORA account"}</span><LogOut size={14} /></button> : embedded ? <span className="account-connecting">TIKORA SESSION</span> : <button className="sign-in-button" onClick={() => { setAuthOpen(true); setAuthError(""); }}><LogIn size={15} /> SIGN IN</button>}</div>
       </header>
       <div className="workspace">
         <aside className="sidebar">
@@ -110,6 +168,7 @@ export default function App() {
           </> : <div className="coming-panel"><div className="coming-icon"><Waves size={28} /></div><h2>{tab}</h2><p>This workspace is reserved in the MixWave architecture. It will be connected to its dedicated service as that module is implemented.</p><span>FOUNDATION IN PROGRESS</span></div>}
         </section>
       </div>
+      {authOpen && !embedded && <div className="auth-backdrop" role="presentation" onClick={() => setAuthOpen(false)}><section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={event => event.stopPropagation()}><button className="auth-close" onClick={() => setAuthOpen(false)} aria-label="Close sign-in">×</button><div className="eyebrow">ONE TIKORA ACCOUNT</div><h2 id="auth-title">Sign in to MixWave</h2><p>Use your existing TIKORA account. Your music files remain on this device.</p><label>Email<input type="email" autoComplete="username" value={authEmail} onChange={event => setAuthEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" value={authPassword} onChange={event => setAuthPassword(event.target.value)} /></label>{authError && <div className="auth-error" role="alert">{authError}</div>}<button className="sign-in-submit" disabled={authBusy || !authEmail.trim() || !authPassword} onClick={() => void submitSignIn()}>{authBusy ? "SIGNING IN…" : "SIGN IN"}</button></section></div>}
       <footer className="footer"><span>MIXWAVE © 2026</span><span>LOCAL PLAYBACK FOUNDATION <b>•</b> CLOUD SERVICES NOT CONNECTED</span><span>BUILD 0.1.0</span></footer>
     </main>
   );
