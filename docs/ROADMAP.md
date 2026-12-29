@@ -33,7 +33,8 @@ This roadmap records the complete target scope. A listed item is not complete un
 - [ ] Cache manager, diagnostics, update center and backup manager.
 
 ## Library Center
-- [ ] Versioned catalog for skins, effects, plug-ins, mappers, controller profiles, samples, sound effects, visualizers, themes, layouts and presets.
+- [x] Original built-in filter/echo preset catalog with per-deck application.
+- [ ] Versioned installable catalog for skins, third-party effects/plug-ins, mappers, controller profiles, samples, sound effects, visualizers, themes, layouts and presets.
 - [ ] Preview, provenance, license, compatibility, install/enable/disable/update/uninstall/rollback.
 - [ ] Signed extension manifests and sandboxing/permission model.
 
