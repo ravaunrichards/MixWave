@@ -1,6 +1,7 @@
 export type LibraryTrack = {
   id: string;
   name: string;
+  originalName: string;
   type: string;
   size: number;
   duration: number;
@@ -44,10 +45,10 @@ function transactionResult<T>(
   return openDatabase().then(db => new Promise<T>((resolve, reject) => {
     const tx = db.transaction(stores, mode);
     const request = operation(tx);
-    let result: T;
+    let result: T | undefined;
     request.onsuccess = () => { result = request.result; };
     request.onerror = () => reject(request.error ?? new Error("Local library request failed."));
-    tx.oncomplete = () => resolve(result);
+    tx.oncomplete = () => resolve(result as T);
     tx.onerror = () => reject(tx.error ?? new Error("Local library transaction failed."));
     tx.onabort = () => reject(tx.error ?? new Error("Local library transaction was aborted."));
   }));
@@ -72,7 +73,7 @@ function readDuration(file: File): Promise<number> {
 
 export async function listTracks(): Promise<LibraryTrack[]> {
   const records = await transactionResult<StoredTrack[]>(["tracks"], "readonly", tx => tx.objectStore("tracks").getAll());
-  return records.map(({ blob: _blob, ...track }) => track).sort((a, b) => a.name.localeCompare(b.name));
+  return records.map(record => ({ id: record.id, name: record.name, originalName: record.originalName, type: record.type, size: record.size, duration: record.duration, addedAt: record.addedAt })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function importAudioFile(file: File): Promise<LibraryTrack> {
@@ -82,6 +83,7 @@ export async function importAudioFile(file: File): Promise<LibraryTrack> {
   const track: StoredTrack = {
     id: crypto.randomUUID(),
     name: file.name.replace(/\.[^.]+$/, ""),
+    originalName: file.name,
     type: file.type || "application/octet-stream",
     size: file.size,
     duration: await readDuration(file),
@@ -89,14 +91,13 @@ export async function importAudioFile(file: File): Promise<LibraryTrack> {
     blob: file.slice(0, file.size, file.type)
   };
   await transactionResult<IDBValidKey>(["tracks"], "readwrite", tx => tx.objectStore("tracks").add(track));
-  const { blob: _blob, ...metadata } = track;
-  return metadata;
+  return { id: track.id, name: track.name, originalName: track.originalName, type: track.type, size: track.size, duration: track.duration, addedAt: track.addedAt };
 }
 
 export async function getTrackFile(id: string): Promise<File> {
   const record = await transactionResult<StoredTrack | undefined>(["tracks"], "readonly", tx => tx.objectStore("tracks").get(id));
   if (!record) throw new Error("This track is no longer in your local library.");
-  return new File([record.blob], record.name + extensionFor(record.type), { type: record.type });
+  return new File([record.blob], record.originalName, { type: record.type });
 }
 
 function extensionFor(type: string): string {
