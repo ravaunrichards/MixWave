@@ -286,9 +286,13 @@ export default function App() {
         <section className="main-stage">
           <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions"><button className="deck-mode-toggle" onClick={() => setDeckMode(current => current === 2 ? 4 : 2)}>{deckMode} DECK MODE</button><div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
           {tab === "DJ WORKSPACE" ? <>
-            <div className="deck-grid">
+            <div className={deckMode === 4 ? "deck-grid deck-grid-four" : "deck-grid"}>
               <Deck id="A" state={a} engine={engine} onChange={setA} />
               <Deck id="B" state={b} engine={engine} onChange={setB} />
+              {deckMode === 4 && <>
+                <Deck id="C" state={c} engine={engine} onChange={setC} />
+                <Deck id="D" state={d} engine={engine} onChange={setD} />
+              </>}
             </div>
             <section className="mixer">
               <div className="mixer-heading"><div><SlidersHorizontal size={17} /><strong>MASTER MIXER</strong></div><span>2-CHANNEL</span></div>
