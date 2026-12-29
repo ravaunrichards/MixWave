@@ -34,7 +34,7 @@ class FakeAudioContext {
   createBiquadFilter() { return new FakeNode(); }
   createDelay() { return new FakeNode(); }
   createBufferSource() { return new FakeSource(); }
-  async decodeAudioData() { return { duration: 120 }; }
+  async decodeAudioData() { return { duration: 120, getChannelData: () => new Float32Array([0, 0.25, -0.5, 1, 0.1, 0, -0.8, 0.2]) }; }
 }
 globalThis.AudioContext = FakeAudioContext;
 
@@ -57,6 +57,14 @@ test("loads, starts, pauses and resumes a deck at its saved position", async () 
   engine.play("A");
   engine.context.currentTime = 7;
   assert.equal(engine.position("A"), 7);
+});
+
+test("builds normalized waveform peaks from decoded audio samples", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  assert.deepEqual(engine.waveform("A", 4), [0.25, 1, 0.1, 0.8]);
+  assert.deepEqual(engine.waveform("B", 4), [0, 0, 0, 0]);
+  assert.throws(() => engine.waveform("A", 0), /between 1 and 4096/);
 });
 
 test("changes playback rate without jumping the playhead", async () => {
@@ -89,6 +97,22 @@ test("stores cue points and wraps playback in a timed loop", async () => {
   assert.equal(engine.isLooping("A"), false);
   assert.equal(engine.decks.A.source.loop, false);
   assert.equal(engine.decks.A.source.offset, 1);
+});
+
+test("stores and triggers four independent hot cue slots", async () => {
+  const engine = new DjEngine();
+  await engine.load("A", audioFile());
+  engine.seek("A", 4);
+  assert.equal(engine.setHotCue("A", 0), 4);
+  engine.seek("A", 9);
+  assert.equal(engine.setHotCue("A", 1), 9);
+  assert.deepEqual(engine.getHotCues("A"), [4, 9, null, null]);
+  engine.seek("A", 30);
+  assert.equal(engine.triggerHotCue("A", 0), 4);
+  assert.equal(engine.position("A"), 4);
+  assert.equal(engine.triggerHotCue("A", 2), null);
+  assert.throws(() => engine.setHotCue("A", 4), /between 0 and 3/);
+  assert.throws(() => engine.triggerHotCue("A", -1), /between 0 and 3/);
 });
 
 test("applies gain, EQ, crossfader and master output controls", async () => {

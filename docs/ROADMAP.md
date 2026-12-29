@@ -8,7 +8,8 @@ This document distinguishes implemented browser capabilities from features that 
 - [x] Two/four-deck browser DJ workspace with local audio loading and transport.
 - [x] Four independent decks routed as A/C and B/D crossfader groups.
 - [x] Per-deck gain, three-band EQ, master gain and crossfader.
-- [x] Cue return, seek and timed loops.
+- [x] Cue return, seek, timed loops and four hot-cue slots per deck.
+- [x] Decoded-audio waveform peaks rendered from each loaded track (not decorative placeholder bars).
 - [x] Local BPM estimation and one-tap tempo-ratio sync.
 - [x] Built-in filter/echo effects and sampler pads.
 - [x] IndexedDB local audio library, search, manual playlists and loading to decks.
@@ -38,10 +39,12 @@ This document distinguishes implemented browser capabilities from features that 
 ## Verification and release status
 
 - [x] MixWave CI: dependency audit, TypeScript, unit tests and production build pass on the latest merged main revision.
-- [ ] Standalone Render production deployment: the service is configured for auto-deploy, but the latest live deployment is behind main and the Render event feed shows no new build/deploy event. Repair the Render GitHub auto-deploy integration and verify the deployed commit.
-- [ ] TIKORA integration PR #725: final TIKORA CI, responsive browser smoke and Android/website delivery must pass against the final pinned MixWave submodule before merge.
-- [ ] Production authenticated end-to-end verification of MixWave master-track publishing, remote viewer playback, recording/export and multi-DJ sessions.
-- [ ] Verify standalone and integrated sign-in behavior, account preference synchronization and sign-out propagation across origins.
+- [x] Standalone Render deployment: deployment `dep-dcq323gae00c73fdhq5g` is live at MixWave main commit `c76abcb464ba23038779ea66f0a3667faf640f63`. The auto-deploy webhook did not fire for the merged source; a manual deploy was required.
+- [x] TIKORA integration PR #725 merged; TIKORA CI, responsive browser smoke, Android/website delivery and audio-service integration workflows passed.
+- [x] TIKORA Render frontend deployment `dep-dcq30lcipgvc73crdes0` is live with the MixWave integration merge commit.
+- [ ] Authenticated end-to-end verification that a remote viewer hears the MixWave master track, plus playable local recording export and multi-DJ publisher/revocation tests.
+- [ ] Browser/device matrix verification for Web MIDI and output routing; Web MIDI is not supported in every mobile browser.
+- [ ] Verify standalone and integrated account preference synchronization; standalone browser sessions are origin-scoped and cross-origin sign-out propagation is not implemented.
 
 ## Release gate
 

@@ -4,7 +4,7 @@
 
 ## Implemented browser workspace
 
-- Two/four-deck workspace with local audio-file loading, deck transport, cue return, seek and timed loops.
+- Two/four-deck workspace with local audio-file loading, deck transport, cue return, four hot-cue memory/trigger pads per deck, seek, timed loops and decoded-audio waveforms.
 - Four-deck routing grouped across the crossfader (A/C left, B/D right), per-deck gain and three-band EQ.
 - Master output, crossfader, local BPM estimation and one-tap tempo-ratio sync.
 - Built-in filter/echo effects, sampler pads, local music library, IndexedDB persistence and manual playlists.
@@ -28,7 +28,7 @@
 
 ## Standalone deployment
 
-The Render static service is configured as `mixwave-web` at https://mixwave-web.onrender.com and builds `dist` using Node 24.24.0. The service has automatic deployment enabled, but its latest recorded live deployment is older than the current main branch. Render has not recorded a new build/deploy event for the recent merged commits, so the current source changes must not be described as live on that URL until the Render GitHub auto-deploy integration is repaired and the deployed revision is verified.
+The Render static service is configured as `mixwave-web` at https://mixwave-web.onrender.com and builds `dist` using Node 24.24.0. The latest verified live deployment is MixWave main commit `c76abcb464ba23038779ea66f0a3667faf640f63` (2026-12-29 22:16 UTC). A manual deployment was required because the Git push did not produce a Render auto-deploy event. Verify the public browser runtime after deployment; do not infer end-to-end hardware or LIVE behavior from a successful static build.
 
 Runtime configuration uses the existing TIKORA Supabase project URL and publishable key. No service-role key or LiveKit secret is exposed to the browser.
 
@@ -49,7 +49,7 @@ npm run preview
 
 TIKORA pins this repository as the `modules/MixWave` Git submodule and imports `src/MixWaveWorkspace.tsx` into a full-page feature. The integrated workspace receives the canonical TIKORA profile, the existing authenticated Supabase client and the active TIKORA LiveKit room; it does not create another login, Supabase project, LiveKit project, token service or database schema.
 
-The latest complete TIKORA integration is in PR #725 and includes the LIVE room bridge, MIDI mapping, local recording/export, account-synced skins and shared-room participant roster. That PR must be merged and the TIKORA deployment verified before the integration is considered production-released.
+The complete TIKORA integration was merged in PR #725 and deployed to the existing TIKORA Render frontend in deployment `dep-dcq30lcipgvc73crdes0` (commit `3194c932c67c109beee54992d19594d8a7317f8b`). TIKORA CI, responsive browser smoke, Android/website delivery and audio-service integration workflows passed. The integrated code receives the existing authenticated TIKORA LIVE room, publisher permission, profile and Supabase client. An authenticated browser test that verifies a remote viewer hears the MixWave master track is still required before claiming the full LIVE user journey has passed.
 
 The standalone app uses the same TIKORA Supabase Auth project and account credentials, but browser storage is origin-scoped. A standalone session is not cross-origin single sign-on; the integrated TIKORA feature uses the already-authenticated in-app session directly.
 
@@ -59,4 +59,4 @@ Use `ravaunrichards/MixWave_Files` as a source-material/reference library only. 
 
 ## Current completion limits
 
-The browser workspace has working local mixing, local recording, Web MIDI mapping, built-in skins, LIVE master-audio publishing and a TIKORA shared-room integration. It is not yet a native desktop DJ engine or a full third-party plug-in ecosystem. The standalone production deployment and the latest TIKORA integration are not yet verified live. See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), [LIVE broadcast](docs/TIKORA_LIVE_BROADCAST.md), [Hardware support](docs/MIXWAVE_HARDWARE.md) and [Skins](docs/MIXWAVE_SKINS.md).
+The browser workspace includes local mixing, decoded-audio deck waveforms, local recording/export, Web MIDI mappings, five built-in skins, LIVE master-audio publishing and TIKORA shared-room participant visibility. It is not a native desktop DJ engine or a full third-party plug-in ecosystem. Standalone deployment is live at the recorded commit above; TIKORA's integrated release is deployed, but remote-listener LIVE playback and hardware/device matrix testing remain runtime acceptance checks. Native jog-wheel/LED support, separate headphone cue buses, native low-latency routing, third-party plug-in hosting, cloud library sync, stem separation and cross-origin standalone SSO are not implemented. See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), [LIVE broadcast](docs/TIKORA_LIVE_BROADCAST.md), [Hardware support](docs/MIXWAVE_HARDWARE.md) and [Skins](docs/MIXWAVE_SKINS.md).
