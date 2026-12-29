@@ -15,6 +15,10 @@
 4. **Cloud services (planned)** — account/profile integration, synced metadata and playlists, Library Center, licensing, collaboration and administration.
 5. **Realtime media (planned)** — LiveKit for voice/video/broadcast collaboration through server-issued tokens. Media services must not own or interrupt local deck playback.
 
+## Local music library
+
+The first library implementation stores imported audio blobs and metadata in browser IndexedDB. Track import, local search, manual playlists, removal and loading into either deck are available without uploading the audio file. Storage is origin-scoped and subject to browser quota/eviction; cloud sync, backup, metadata enrichment and cross-device library sharing are not yet implemented.
+
 ## Audio rules
 
 - Audio graph and transport state are isolated in `src/audio`.
