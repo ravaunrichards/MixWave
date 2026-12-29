@@ -1,4 +1,4 @@
-import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp";
+import { clamp, equalPowerCrossfade, loopedPosition } from "./dsp.ts";
 
 export type DeckId = "A" | "B";
 
