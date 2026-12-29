@@ -50,7 +50,7 @@ export default function SamplerPanel({ engine }: { engine: DjEngine }) {
             <button onClick={() => inputs.current[index]?.click()}>LOAD</button>
             <input ref={node => { inputs.current[index] = node; }} hidden type="file" accept="audio/*,.flac,.aiff,.aif" onChange={event => void load(index, event.target.files?.[0])} />
           </div>
-          <label className="sampler-volume">PAD VOLUME <input type="range" min="0" max="1" step=".01" value={pad.volume} onChange={event => { const volume = Number(event.target.value); engine.setSamplerVolume(index, volume); setPads(current => current.map((item, i) => i === index ? { ...item, volume } : item)); }} /></label>
+          <label className="sampler-volume">PAD VOLUME <input type="range" min="0" max="1" step=".01" value={pad.volume} disabled={!pad.loaded} onChange={event => { const volume = Number(event.target.value); engine.setSamplerVolume(index, volume); setPads(current => current.map((item, i) => i === index ? { ...item, volume } : item)); }} /></label>
         </article>)}
       </div>
       <p className="sampler-note">Sampler audio is mixed into the master output. Pad sounds remain local to this browser session unless separately saved in your local music library.</p>
