@@ -239,10 +239,12 @@ export class DjEngine {
   }
 
   isSamplerLoaded(index: number): boolean {
+    if (!this.samplerPads) return false;
     return Boolean(this.getSamplerPad(index).buffer);
   }
 
   isSamplerPlaying(index: number): boolean {
+    if (!this.samplerPads) return false;
     return this.getSamplerPad(index).playing;
   }
 
