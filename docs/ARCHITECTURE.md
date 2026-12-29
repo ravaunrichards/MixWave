@@ -46,6 +46,10 @@ TIKORA includes this repository as the `modules/MixWave` Git submodule and impor
 
 The standalone entry point uses the same TIKORA Supabase Auth project and account credentials, but its browser session is stored on its own origin; cross-origin SSO is not claimed. Future cloud APIs must accept the TIKORA session through a server-side, least-privilege contract. Privileged keys remain server-side.
 
+## Chat module
+
+MixWave Chat is maintained in the separate `MixWave_Chat` repository and included as a nested submodule. The first implementation reuses the host-provided TIKORA Supabase client and existing `profiles` and `dm_messages` tables. Existing RLS and Realtime publication remain authoritative; no second auth provider, project or messaging schema is introduced. The first scope is one-to-one text messaging and read receipts only.
+
 ## Module boundaries
 
 - DJ playback/mixing is independent from chat, broadcast UI, discovery and cloud synchronization.
