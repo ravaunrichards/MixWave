@@ -48,7 +48,7 @@ The standalone entry point uses the same TIKORA Supabase Auth project and accoun
 
 ## Chat module
 
-MixWave Chat is maintained in the separate `MixWave_Chat` repository and included as a nested submodule. The first implementation reuses the host-provided TIKORA Supabase client and existing `profiles` and `dm_messages` tables. Existing RLS and Realtime publication remain authoritative; no second auth provider, project or messaging schema is introduced. The first scope is one-to-one text messaging and read receipts only.
+MixWave Chat is maintained in the separate `MixWave_Chat` repository and included as a nested submodule. The implementation reuses the host-provided TIKORA Supabase client and existing `profiles`, `dm_messages`, `dm_group_conversations`, `dm_group_conversation_members` and `dm_group_messages` tables. Group creation uses the protected `create_tikora_group_conversation` RPC. Existing RLS and Realtime publication remain authoritative; no second auth provider, project or messaging schema is introduced. Current scope includes one-to-one text messaging, group text messaging, realtime updates and direct-message read receipts.
 
 ## Module boundaries
 
