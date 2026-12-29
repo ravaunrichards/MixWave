@@ -90,6 +90,20 @@ export class DjEngine {
     if (this.context.state !== "running") await this.context.resume();
   }
 
+  supportsOutputSelection(): boolean {
+    const context = this.context as (AudioContext & { setSinkId?: (sinkId: string) => Promise<void> }) | null;
+    return Boolean(context && typeof context.setSinkId === "function");
+  }
+
+  async setOutputDevice(deviceId: string): Promise<void> {
+    await this.ensureReady();
+    const context = this.context as (AudioContext & { setSinkId?: (sinkId: string) => Promise<void> }) | null;
+    if (!context || typeof context.setSinkId !== "function") {
+      throw new Error("This browser does not support selecting an audio output device for the MixWave audio engine.");
+    }
+    await context.setSinkId(deviceId);
+  }
+
   getSampleRate(): number | null {
     return this.context?.sampleRate ?? null;
   }
