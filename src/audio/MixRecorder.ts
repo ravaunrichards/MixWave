@@ -3,12 +3,19 @@ import type { DjEngine } from "./DjEngine";
 export class MixRecorder {
   private recorder: MediaRecorder | null = null;
   private chunks: Blob[] = [];
+  private readonly engine: DjEngine;
+  private readonly onStateChange: (recording: boolean) => void;
+  private readonly onError: (message: string) => void;
 
   constructor(
-    private readonly engine: DjEngine,
-    private readonly onStateChange: (recording: boolean) => void,
-    private readonly onError: (message: string) => void,
-  ) {}
+    engine: DjEngine,
+    onStateChange: (recording: boolean) => void,
+    onError: (message: string) => void,
+  ) {
+    this.engine = engine;
+    this.onStateChange = onStateChange;
+    this.onError = onError;
+  }
 
   get active(): boolean {
     return this.recorder !== null;
