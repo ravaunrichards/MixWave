@@ -233,6 +233,11 @@ export class DjEngine {
     pad.playing = false;
   }
 
+  stopAllSamplerPads(): void {
+    if (!this.samplerPads) return;
+    for (let index = 0; index < this.samplerPads.length; index += 1) this.stopSamplerPad(index);
+  }
+
   setSamplerVolume(index: number, value: number): void {
     const pad = this.getSamplerPad(index);
     pad.gain.gain.setTargetAtTime(clamp(value, 0, 1), this.context?.currentTime ?? 0, 0.015);
