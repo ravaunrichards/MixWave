@@ -89,6 +89,9 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
   const engine = useMemo(() => new DjEngine(), []);
   const [a, setA] = useState(initialDeck);
   const [b, setB] = useState(initialDeck);
+  const [c, setC] = useState(initialDeck);
+  const [d, setD] = useState(initialDeck);
+  const [deckMode, setDeckMode] = useState<2 | 4>(2);
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
@@ -129,7 +132,9 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
       const duration = await engine.load(deck, file);
       const patch = { name: track.name, duration, playing: false, cue: 0, looping: false };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
-      else setB(current => ({ ...current, ...patch }));
+      else if (deck === "B") setB(current => ({ ...current, ...patch }));
+      else if (deck === "C") setC(current => ({ ...current, ...patch }));
+      else setD(current => ({ ...current, ...patch }));
       setView("DJ WORKSPACE");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not load this track."); }
   };
@@ -165,13 +170,13 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not delete playlist."); }
   };
 
-  useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stopAllSamplerPads(); }, [engine]);
+  useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stop("C"); engine.stop("D"); engine.stopAllSamplerPads(); }, [engine]);
   return (
     <main className="mixwave-embedded-workspace">
       {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
-          <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><span>LOCAL AUDIO ENGINE</span></div>
+          <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={() => setDeckMode(current => current === 2 ? 4 : 2)}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
           <div className="mw-deck-grid">
             <PerformanceDeck id="A" state={a} engine={engine} onChange={setA} />
             <PerformanceDeck id="B" state={b} engine={engine} onChange={setB} />
@@ -179,9 +184,9 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true }
           <section className="mw-mixer">
             <div className="mw-mixer-heading"><span>≡ MASTER MIXER</span><small>2 CHANNEL</small></div>
             <div className="mw-mixer-controls">
-              <div className="mw-channel"><span>DECK A</span><strong>{Math.round(a.gain * 100)}%</strong><i><b style={{ height: a.playing ? "72%" : "8%" }} /></i></div>
-              <label className="mw-cross">CROSSFADER<input className="mw-range" type="range" min="-1" max="1" step=".01" value={cross} onChange={e => { const value = Number(e.target.value); setCross(value); engine.setCrossfader(value); }} /><span><small>A</small><small>CENTER</small><small>B</small></span></label>
-              <div className="mw-channel"><span>DECK B</span><strong>{Math.round(b.gain * 100)}%</strong><i><b style={{ height: b.playing ? "68%" : "8%" }} /></i></div>
+              <div className="mw-channel"><span>{deckMode === 4 ? "DECK A / C" : "DECK A"}</span><strong>{Math.round((a.gain + (deckMode === 4 ? c.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong><i><b style={{ height: a.playing || (deckMode === 4 && c.playing) ? "72%" : "8%" }} /></i></div>
+              <label className="mw-cross">CROSSFADER<input className="mw-range" type="range" min="-1" max="1" step=".01" value={cross} onChange={e => { const value = Number(e.target.value); setCross(value); engine.setCrossfader(value); }} /><span><small>{deckMode === 4 ? "A / C" : "A"}</small><small>CENTER</small><small>{deckMode === 4 ? "B / D" : "B"}</small></span></label>
+              <div className="mw-channel"><span>{deckMode === 4 ? "DECK B / D" : "DECK B"}</span><strong>{Math.round((b.gain + (deckMode === 4 ? d.gain : 0)) / (deckMode === 4 ? 2 : 1) * 100)}%</strong><i><b style={{ height: b.playing || (deckMode === 4 && d.playing) ? "68%" : "8%" }} /></i></div>
               <label className="mw-master">MASTER <button onClick={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }}>{muted ? "MUTE" : "VOL"}</button><input className="mw-range" type="range" min="0" max="1" step=".01" value={master} onChange={e => { const value = Number(e.target.value); setMaster(value); if (!muted) engine.setMaster(value); }} /></label>
             </div>
           </section>
