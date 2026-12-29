@@ -154,6 +154,7 @@ export class DjEngine {
     deck.bpm = estimateBpm(buffer);
     deck.offset = 0;
     deck.cue = 0;
+    deck.hotCues = [null, null, null, null];
     deck.loop = null;
     return buffer.duration;
   }
