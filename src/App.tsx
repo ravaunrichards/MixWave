@@ -15,9 +15,12 @@ function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; e
   const input = useRef<HTMLInputElement>(null);
   const [position, setPosition] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setPosition(engine.position(id)), 100);
+    const timer = window.setInterval(() => {
+      setPosition(engine.position(id));
+      if (state.playing && !engine.isPlaying(id)) onChange({ ...state, playing: false });
+    }, 100);
     return () => window.clearInterval(timer);
-  }, [engine, id]);
+  }, [engine, id, state, onChange]);
 
   const update = (patch: Partial<DeckState>) => onChange({ ...state, ...patch });
   const load = async (file?: File) => {
