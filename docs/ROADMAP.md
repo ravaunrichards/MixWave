@@ -43,7 +43,8 @@ This roadmap records the complete target scope. A listed item is not complete un
 ## Social, chat and broadcast
 - [x] Integrate the separate MixWave_Chat repository as a nested module.
 - [x] One-to-one text messages, realtime updates and read receipts using existing TIKORA tables and RLS.
-- [ ] Group messages, communities, voice rooms, meetings, media and moderation.
+- [x] Group conversations and group messages using existing TIKORA tables, RLS and protected creation RPC.
+- [ ] Communities, voice rooms, meetings, media and moderation.
 - [ ] Live DJ audience chat, song requests, multi-DJ collaboration and session handoff.
 - [ ] LiveKit broadcast, capture, stream health, recording and destination profiles.
 - [ ] Keep chat/network failures isolated from the audio engine.
