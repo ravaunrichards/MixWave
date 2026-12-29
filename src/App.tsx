@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AudioLines, Disc3, FolderOpen, Headphones, Library, LogIn, LogOut, Mic2, Music2, Pause, Play, Radio, Settings2, SlidersHorizontal, Volume2, VolumeX, Waves } from "lucide-react";
-import { DjEngine, type DeckId } from "./audio/DjEngine";\nimport type { Session } from "@supabase/supabase-js";\nimport { supabase, tikoraParentOrigin } from "./lib/supabase";
+import { DjEngine, type DeckId } from "./audio/DjEngine";
+import type { Session } from "@supabase/supabase-js";
+import { supabase, tikoraParentOrigin } from "./lib/supabase";
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean };
 
