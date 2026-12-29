@@ -106,11 +106,11 @@ export default function App() {
       const message = event.data as { type?: string; session?: { access_token?: string; refresh_token?: string }; profile?: { displayName?: string; username?: string; avatarUrl?: string | null } } | null;
       if (message?.type === "TIKORA_SESSION" && typeof message.session?.access_token === "string" && typeof message.session?.refresh_token === "string") {
         setCanonicalProfile(message.profile ?? null);
-        void supabase.auth.setSession({ access_token: message.session.access_token, refresh_token: message.session.refresh_token })
+        void supabase?.auth.setSession({ access_token: message.session.access_token, refresh_token: message.session.refresh_token })
           .then(({ error }) => { if (error) setAuthError("TIKORA could not securely hand off this session. Reopen MixWave from TIKORA."); });
       } else if (message?.type === "TIKORA_SIGNED_OUT") {
         setCanonicalProfile(null);
-        void supabase.auth.signOut({ scope: "local" });
+        void supabase?.auth.signOut({ scope: "local" });
       }
     };
     window.addEventListener("message", receive);
