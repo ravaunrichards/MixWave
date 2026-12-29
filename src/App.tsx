@@ -6,6 +6,7 @@ import { supabase, tikoraParentOrigin } from "./lib/supabase";
 import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
 import SettingsPanel from "./library/SettingsPanel";
+import LibraryCenterPanel from "./library/LibraryCenterPanel";
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number };
@@ -306,7 +307,7 @@ export default function App() {
               </div>
             </section>
             <div className="lower-grid"><div className="feature-card"><div className="feature-icon"><Music2 /></div><div><strong>LOCAL MUSIC</strong><p>Load audio directly from your device. Your files stay local.</p></div></div><div className="feature-card"><div className="feature-icon"><Headphones /></div><div><strong>HEADPHONE CUEING</strong><p>Dedicated cue output requires a supported multi-output audio device.</p></div></div><div className="feature-card"><div className="feature-icon"><Radio /></div><div><strong>LIVE BROADCAST</strong><p>Broadcast integration is planned; no stream is active.</p></div></div></div>
-          </> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setTab("MUSIC LIBRARY")} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
+          </> : tab === "SAMPLER" ? <SamplerPanel engine={engine} /> : tab === "LIBRARY CENTER" ? <LibraryCenterPanel engine={engine} deckMode={deckMode} onPresetApplied={(deck, preset) => { const patch = { filter: preset.filter, echo: preset.echo }; if (deck === "A") setA(current => ({ ...current, ...patch })); else if (deck === "B") setB(current => ({ ...current, ...patch })); else if (deck === "C") setC(current => ({ ...current, ...patch })); else setD(current => ({ ...current, ...patch })); }} /> : tab === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setTab("MUSIC LIBRARY")} /> : tab === "MUSIC LIBRARY" ? <MusicLibraryPanel
             tracks={libraryTracks}
             playlists={playlists}
             deckMode={deckMode}
