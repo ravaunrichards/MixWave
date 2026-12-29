@@ -12,6 +12,7 @@ This repository starts with a browser-based, local-first DJ workspace:
 - Per-deck gain and three-band EQ.
 - Master crossfader and master output control.
 - Four local sampler pads with trigger/stop controls and per-pad volume.
+- Original built-in filter/echo effect presets in the Library Center.
 - Web Audio routing isolated from UI state.
 - Responsive workspace and accessible controls.
 - No audio files are uploaded to a server by this local playback path.
