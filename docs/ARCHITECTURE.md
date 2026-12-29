@@ -19,6 +19,10 @@
 
 The initial Library Center contains original built-in filter/echo presets that apply to a selected deck. It does not yet install third-party plug-ins, skins or controller mappings; those require signed manifests, compatibility validation and license review.
 
+## Tempo analysis
+
+The browser engine estimates BPM locally from the first 90 seconds of decoded audio using an onset-energy envelope and autocorrelation. One-tap sync adjusts playback rate to the selected reference deck within a safe 0.5×–1.5× range. This is tempo-ratio matching, not beatgrid phase alignment or sample-accurate beat sync.
+
 ## Device output
 
 The browser edition enumerates available audio outputs and uses `AudioContext.setSinkId` when the browser implements it. This changes the master output only; it is not a replacement for native multi-output routing, headphone cue buses, MIDI/HID controllers or model-specific hardware certification.
