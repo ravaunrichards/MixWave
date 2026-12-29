@@ -1,0 +1,39 @@
+type Props = {
+  deckMode: 2 | 4;
+  onToggleDeckMode: () => void;
+  master: number;
+  onMasterChange: (value: number) => void;
+  muted: boolean;
+  onMutedChange: () => void;
+  sampleRate: number | null;
+  onOpenLibrary: () => void;
+};
+
+export default function SettingsPanel({ deckMode, onToggleDeckMode, master, onMasterChange, muted, onMutedChange, sampleRate, onOpenLibrary }: Props) {
+  return (
+    <section className="settings-view">
+      <div className="settings-heading"><div><span className="eyebrow">MIXWAVE / SYSTEM</span><h2>Settings</h2><p>Configure your local performance workspace.</p></div><span className="settings-local"><i /> LOCAL-FIRST</span></div>
+      <div className="settings-grid">
+        <article className="settings-card">
+          <div className="settings-card-icon">♫</div><h3>Audio output</h3><p>Browser audio engine. A native low-latency device engine is planned for the desktop edition.</p>
+          <div className="settings-readout"><span>ENGINE SAMPLE RATE</span><strong>{sampleRate ? `${(sampleRate / 1000).toFixed(1)} kHz` : "NOT INITIALIZED"}</strong></div>
+          <label className="settings-slider">MASTER OUTPUT <strong>{muted ? "MUTED" : `${Math.round(master * 100)}%`}</strong><input type="range" min="0" max="1" step=".01" value={master} onChange={event => onMasterChange(Number(event.target.value))} /></label>
+          <button className="settings-secondary" onClick={onMutedChange}>{muted ? "UNMUTE MASTER" : "MUTE MASTER"}</button>
+        </article>
+        <article className="settings-card">
+          <div className="settings-card-icon">▤</div><h3>Deck layout</h3><p>Choose the number of visible decks. In four-deck mode, A/C and B/D share the left and right crossfader groups.</p>
+          <div className="settings-readout"><span>ACTIVE LAYOUT</span><strong>{deckMode} DECKS</strong></div>
+          <button className="settings-primary" onClick={onToggleDeckMode}>SWITCH TO {deckMode === 2 ? "FOUR" : "TWO"} DECKS</button>
+        </article>
+        <article className="settings-card">
+          <div className="settings-card-icon">♫</div><h3>Local music library</h3><p>Imported audio and manual playlists are stored in this browser's IndexedDB. Audio files are not uploaded.</p>
+          <button className="settings-primary" onClick={onOpenLibrary}>OPEN MUSIC LIBRARY</button>
+        </article>
+        <article className="settings-card">
+          <div className="settings-card-icon">◈</div><h3>Account & privacy</h3><p>Standalone sign-in uses the existing TIKORA Supabase identity provider. Browser sessions and local libraries remain origin-scoped.</p>
+          <div className="settings-readout"><span>DATA STORAGE</span><strong>LOCAL BROWSER + TIKORA AUTH</strong></div>
+        </article>
+      </div>
+    </section>
+  );
+}
