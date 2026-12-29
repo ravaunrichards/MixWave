@@ -15,6 +15,10 @@ This repository starts with a browser-based, local-first DJ workspace:
 - Responsive workspace and accessible controls.
 - No audio files are uploaded to a server by this local playback path.
 
+## Standalone deployment
+
+The standalone static site is deployed as the Render service `mixwave-web` at https://mixwave-web.onrender.com. It builds with Node 24.24.0 using `npm install && npm run build` and publishes `dist`. Runtime configuration uses the existing TIKORA Supabase project URL and publishable key; no service-role key or LiveKit secret is exposed to the browser.
+
 ## Development
 
 Requirements: Node.js 24+, npm.
