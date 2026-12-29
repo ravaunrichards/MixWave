@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { DjEngine } from "../audio/DjEngine";
+import "./audio-devices.css";
 
 export default function AudioDevicesPanel({ engine }: { engine: DjEngine }) {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
