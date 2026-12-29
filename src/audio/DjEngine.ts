@@ -90,6 +90,10 @@ export class DjEngine {
     if (this.context.state !== "running") await this.context.resume();
   }
 
+  getSampleRate(): number | null {
+    return this.context?.sampleRate ?? null;
+  }
+
   async load(id: DeckId, file: File): Promise<number> {
     await this.ensureReady();
     const data = await file.arrayBuffer();
