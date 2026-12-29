@@ -1,0 +1,3 @@
+[submodule "modules/MixWave_Chat"]
+	path = modules/MixWave_Chat
+	url = https://github.com/ravaunrichards/MixWave_Chat.git
