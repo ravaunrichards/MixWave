@@ -9,7 +9,7 @@ import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, impor
 
 type DeckState = { name: string; duration: number; playing: boolean; gain: number; low: number; mid: number; high: number; rate: number; cue: number; looping: boolean };
 
-const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false });
+const initialDeck = (): DeckState => ({ name: "Drop a track to begin", duration: 0, playing: false, gain: 0.85, low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0 });
 const fmt = (seconds: number) => {
   if (!Number.isFinite(seconds)) return "00:00";
   const s = Math.max(0, Math.floor(seconds));
@@ -68,6 +68,10 @@ function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; e
       <div className="deck-controls">
         <label>GAIN <input type="range" min="0" max="1" step="0.01" value={state.gain} onChange={e => { const v = Number(e.target.value); engine.setGain(id, v); update({ gain: v }); }} /></label>
         {(["low", "mid", "high"] as const).map(band => <label key={band}>{band.toUpperCase()} <input type="range" min="-24" max="12" step="1" value={state[band]} onChange={e => { const v = Number(e.target.value); engine.setEq(id, band, v); update({ [band]: v }); }} /></label>)}
+      </div>
+      <div className="deck-effects">
+        <label>FILTER<input type="range" min="0" max="1" step="0.01" value={state.filter} onChange={e => { const value = Number(e.target.value); engine.setFilter(id, value); update({ filter: value }); }} /></label>
+        <label>ECHO<input type="range" min="0" max="1" step="0.01" value={state.echo} onChange={e => { const value = Number(e.target.value); engine.setEcho(id, value); update({ echo: value }); }} /></label>
       </div>
     </section>
   );
