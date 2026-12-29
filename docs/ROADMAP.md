@@ -19,9 +19,9 @@ This roadmap records the complete target scope. A listed item is not complete un
 - [ ] Stem separation, AutoMix and set recording/export.
 
 ## Music library
-- [ ] Track indexing, metadata, artwork, waveform and duplicate detection.
-- [ ] Playlists, folders, smart playlists, history, favorites and import/export.
-- [ ] Local-first library with optional secure sync and backup.
+- [x] Local audio import, IndexedDB blob persistence, track search, manual playlists, remove and load to either deck.
+- [ ] Track indexing, artist/album metadata, artwork, waveform analysis and duplicate detection.
+- [ ] Playlist folders, smart playlists, history, favorites, import/export and cloud sync/backup.
 
 ## Hardware and customization
 - [ ] Audio device discovery, calibration and routing.
