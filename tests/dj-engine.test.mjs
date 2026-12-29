@@ -113,6 +113,8 @@ test("stores and triggers four independent hot cue slots", async () => {
   assert.equal(engine.triggerHotCue("A", 2), null);
   assert.throws(() => engine.setHotCue("A", 4), /between 0 and 3/);
   assert.throws(() => engine.triggerHotCue("A", -1), /between 0 and 3/);
+  await engine.load("A", audioFile());
+  assert.deepEqual(engine.getHotCues("A"), [null, null, null, null]);
 });
 
 test("applies gain, EQ, crossfader and master output controls", async () => {
