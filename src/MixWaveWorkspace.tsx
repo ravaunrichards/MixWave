@@ -60,7 +60,7 @@ function PerformanceDeck({ id, state, engine, onChange }: {
       <input className="mw-range mw-seek" aria-label={`Seek deck ${id}`} type="range" min="0" max={Math.max(.1, state.duration)} step=".1" value={Math.min(position, state.duration || 0)} onChange={e => { const value = Number(e.target.value); engine.seek(id, value); setPosition(value); }} />
       <div className="mw-transport">
         <button className="mw-utility" disabled={!state.duration} onClick={() => { const cue = engine.returnToCue(id); setPosition(cue); }}>CUE</button>
-        <button className="mw-play" disabled={!state.duration} onClick={() => void toggle()}>{state.playing ? Ⅱ : ▶}</button>
+        <button className="mw-play" disabled={!state.duration} onClick={() => void toggle()}>{state.playing ? "Ⅱ" : "▶"}</button>
         <button className="mw-utility" disabled={!state.duration} onClick={() => { engine.stop(id); setPosition(0); update({ playing: false, looping: false }); }}>STOP</button>
         <button className="mw-load" onClick={() => fileInput.current?.click()}>▱ LOAD TRACK</button>
         <input ref={fileInput} type="file" accept="audio/*" hidden onChange={e => void load(e.target.files?.[0])} />
