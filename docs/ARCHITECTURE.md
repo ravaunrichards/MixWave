@@ -71,5 +71,5 @@ The implemented Chat source includes one-to-one and group text messaging, realti
 ## Release and operational boundaries
 
 - MixWave main CI has passed dependency audit, TypeScript, unit tests and production build for the latest merged source.
-- The standalone Render service is configured for auto-deploy, but its latest live deploy is behind main and the Render event feed shows no build/deploy event for the recent merges. Repair the Render GitHub auto-deploy integration and verify the deployed revision.
-- TIKORA's latest MixWave integration is tracked in PR #725. Merge only after the final TIKORA CI, browser smoke and Android/website workflows pass; then verify the deployed TIKORA application and actual authenticated MixWave LIVE workflow.
+- The standalone Render static service is live at MixWave main commit `c76abcb464ba23038779ea66f0a3667faf640f63` (deployment `dep-dcq323gae00c73fdhq5g`). The Git push did not trigger an automatic deployment; a manual deploy was required. Keep monitoring auto-deploy and verify the public runtime after each release.
+- TIKORA PR #725 is merged and the existing TIKORA Render frontend deployed merge commit `3194c932c67c109beee54992d19594d8a7317f8b` (deployment `dep-dcq30lcipgvc73crdes0`). TIKORA CI, responsive browser smoke and Android/website delivery passed. Remote-listener verification of MixWave master audio, local recording playback, multi-DJ publishing permissions and supported device/browser combinations remain production acceptance checks.
