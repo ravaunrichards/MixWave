@@ -134,6 +134,12 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
       setBroadcasting(false);
     }
   };
+  const [cross, setCross] = useState(0);
+  const [master, setMaster] = useState(.8);
+  const [muted, setMuted] = useState(false);
+  const [broadcasting, setBroadcasting] = useState(false);
+  const [broadcastError, setBroadcastError] = useState("");
+  const publishedTrackRef = useRef<LocalTrack | null>(null);
   useEffect(() => {
     if (broadcasting && (!liveRoom || liveRoom.state !== "connected" || !liveRoomCanPublish)) void stopMixWaveBroadcast();
   }, [broadcasting, liveRoom, liveRoomCanPublish]);
@@ -144,12 +150,6 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
     if (publishedTrack && liveRoom) void liveRoom.localParticipant.unpublishTrack(publishedTrack, true).catch(() => undefined).finally(() => engine.releaseMasterStream());
     else engine.releaseMasterStream();
   }, [engine, liveRoom]);
-  const [cross, setCross] = useState(0);
-  const [master, setMaster] = useState(.8);
-  const [muted, setMuted] = useState(false);
-  const [broadcasting, setBroadcasting] = useState(false);
-  const [broadcastError, setBroadcastError] = useState("");
-  const publishedTrackRef = useRef<LocalTrack | null>(null);
   const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER" | "AUDIO DEVICES" | "CHAT" | "SETTINGS" | "BROADCAST">("DJ WORKSPACE");
   const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
