@@ -28,7 +28,7 @@
 
 ## Standalone deployment
 
-The Render static service is configured as `mixwave-web` at https://mixwave-web.onrender.com and builds `dist` using Node 24.24.0. The latest verified live deployment is MixWave main commit `c76abcb464ba23038779ea66f0a3667faf640f63` (2026-12-29 22:16 UTC). A manual deployment was required because the Git push did not produce a Render auto-deploy event. Verify the public browser runtime after deployment; do not infer end-to-end hardware or LIVE behavior from a successful static build.
+The Render static service is configured as `mixwave-web` at https://mixwave-web.onrender.com and builds `dist` using Node 24.24.0. The latest verified live deployment is MixWave main commit `ef6f2b1fd673a34a6369820dff9853febe72eb53` (2026-12-29 22:24 UTC). A manual deployment was required because the Git push did not produce a Render auto-deploy event. Verify the public browser runtime after deployment; do not infer end-to-end hardware or LIVE behavior from a successful static build.
 
 Runtime configuration uses the existing TIKORA Supabase project URL and publishable key. No service-role key or LiveKit secret is exposed to the browser.
 
