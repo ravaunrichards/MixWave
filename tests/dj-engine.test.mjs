@@ -99,3 +99,22 @@ test("applies gain, EQ, crossfader and master output controls", async () => {
   assert.ok(Math.abs(engine.crossB.gain.value) < 1e-9);
   assert.equal(engine.master.gain.value, 0.6);
 });
+
+test("loads, triggers, stops and controls sampler pads", async () => {
+  const engine = new DjEngine();
+  await engine.loadSamplerPad(0, audioFile());
+  assert.equal(engine.isSamplerLoaded(0), true);
+  assert.equal(engine.isSamplerPlaying(0), false);
+  engine.setSamplerVolume(0, 0.4);
+  assert.equal(engine.samplerPads[0].gain.gain.value, 0.4);
+  engine.playSamplerPad(0);
+  assert.equal(engine.isSamplerPlaying(0), true);
+  engine.stopSamplerPad(0);
+  assert.equal(engine.isSamplerPlaying(0), false);
+});
+
+test("rejects sampler pad indexes outside the four-pad bank", async () => {
+  const engine = new DjEngine();
+  await engine.ensureReady();
+  assert.throws(() => engine.playSamplerPad(4), /between 0 and 3/);
+});
