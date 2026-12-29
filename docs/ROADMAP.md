@@ -11,10 +11,12 @@ This roadmap records the complete target scope. A listed item is not complete un
 
 ## DJ performance engine
 - [ ] Native desktop shell and low-latency audio engine.
-- [ ] Four-deck mode, beatgrids, BPM/key analysis, tempo/pitch, sync and quantization.
+- [x] Four independent decks with two-deck/four-deck display mode and A/C versus B/D crossfader groups.
+- [ ] Beatgrids, BPM/key analysis, tempo/pitch sync and quantization.
 - [x] Basic single cue point and timed loop controls in the two-deck browser foundation.\n- [ ] Hot cues, beat jump, slip mode and scratching/jog control.
 - [ ] Master, channel, headphone cue and multi-output routing.
-- [ ] Effects rack, effect chains, filters and transitions.
+- [x] Per-deck low-pass filter and echo effect controls.
+- [ ] Full effects rack, beat-synced chains, additional effects and transitions.
 - [ ] Sampler banks, one-shots, loops, recording and sample editing.
 - [ ] Stem separation, AutoMix and set recording/export.
 
