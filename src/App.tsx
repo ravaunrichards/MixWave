@@ -84,6 +84,7 @@ export default function App() {
   const [c, setC] = useState(initialDeck);
   const [d, setD] = useState(initialDeck);
   const [deckMode, setDeckMode] = useState<2 | 4>(2);
+  const toggleDeckMode = () => { if (deckMode === 4) { engine.pause("C"); engine.pause("D"); setC(current => ({ ...current, playing: false })); setD(current => ({ ...current, playing: false })); setDeckMode(2); } else setDeckMode(4); };
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(0.8);
   const [muted, setMuted] = useState(false);
@@ -284,7 +285,7 @@ export default function App() {
           <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><p><Activity size={14} /> Audio engine ready on interaction</p><p><Mic2 size={14} /> Microphone not connected</p></div>
         </aside>
         <section className="main-stage">
-          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions"><button className="deck-mode-toggle" onClick={() => setDeckMode(current => current === 2 ? 4 : 2)}>{deckMode} DECK MODE</button><div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
+          <div className="page-heading"><div><div className="eyebrow">MIXWAVE / PERFORMANCE</div><h1>{tab === "DJ WORKSPACE" ? "DJ Workspace" : tab.charAt(0) + tab.slice(1).toLowerCase()}</h1><p>Your sound. Your stage. Your mix.</p></div><div className="page-heading-actions"><button className="deck-mode-toggle" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><div className="session-chip"><span /> STANDALONE SESSION</div></div></div>
           {tab === "DJ WORKSPACE" ? <>
             <div className={deckMode === 4 ? "deck-grid deck-grid-four" : "deck-grid"}>
               <Deck id="A" state={a} engine={engine} onChange={setA} />
