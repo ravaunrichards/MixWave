@@ -139,8 +139,7 @@ export default function App() {
       const playlist = await createPlaylist(newPlaylistName);
       setNewPlaylistName("");
       setTargetPlaylistId(playlist.id);
-      if (activePlaylistId === id) setActivePlaylistId("");
-      if (targetPlaylistId === id) setTargetPlaylistId("");
+      setActivePlaylistId("");
       await refreshLibrary();
       setLibraryError("");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not create playlist."); }
@@ -166,7 +165,8 @@ export default function App() {
   const deleteLibraryPlaylist = async (id: string) => {
     try {
       await deletePlaylist(id);
-      setActivePlaylistId("");
+      if (activePlaylistId === id) setActivePlaylistId("");
+      if (targetPlaylistId === id) setTargetPlaylistId("");
       await refreshLibrary();
       setLibraryError("");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not delete playlist."); }
