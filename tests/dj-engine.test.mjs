@@ -28,6 +28,7 @@ class FakeAudioContext {
   currentTime = 0;
   destination = {};
   async resume() { this.state = "running"; }
+  async setSinkId(id) { this.sinkId = id; }
   createGain() { return new FakeNode(); }
   createBiquadFilter() { return new FakeNode(); }
   createDelay() { return new FakeNode(); }
@@ -172,4 +173,12 @@ test("deck meters and controls are safe before the first track is loaded", async
   assert.equal(engine.decks.A.gain.gain.value, 0.45);
   assert.equal(engine.decks.A.mid.gain.value, -3);
   assert.ok(Math.abs(engine.master.gain.value - 0.7) < 1e-9);
+});
+
+test("routes master audio to a selected output device when supported", async () => {
+  const engine = new DjEngine();
+  assert.equal(engine.supportsOutputSelection(), false);
+  await engine.setOutputDevice("headphones-1");
+  assert.equal(engine.supportsOutputSelection(), true);
+  assert.equal(engine.context.sinkId, "headphones-1");
 });
