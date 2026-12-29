@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 import type { LibraryTrack, Playlist } from "./LocalLibrary";
+import type { DeckId } from "../audio/DjEngine";
 import "./library.css";
 
 type Props = {
@@ -16,7 +17,8 @@ type Props = {
   importing: boolean;
   error: string;
   onImport: (files: File[]) => void;
-  onLoad: (track: LibraryTrack, deck: "A" | "B") => void;
+  deckMode: 2 | 4;
+  onLoad: (track: LibraryTrack, deck: DeckId) => void;
   onDeleteTrack: (id: string) => void;
   onCreatePlaylist: () => void;
   onAddToPlaylist: (trackId: string) => void;
@@ -62,7 +64,7 @@ export default function MusicLibraryPanel(props: Props) {
         {visibleTracks.map(track => <div className="track-row" key={track.id}>
           <div className="track-title"><span className="track-art"><span aria-hidden="true">♫</span></span><div><strong>{track.name}</strong><small>{track.type || "Audio file"}</small></div></div>
           <span className="track-duration">{formatTime(track.duration)}</span><span className="track-size">{formatSize(track.size)}</span>
-          <div className="track-actions"><button onClick={() => props.onLoad(track, "A")} title="Load into deck A">A <span aria-hidden="true">▶</span></button><button onClick={() => props.onLoad(track, "B")} title="Load into deck B">B <span aria-hidden="true">▶</span></button><button disabled={!props.targetPlaylistId} onClick={() => props.onAddToPlaylist(track.id)} title="Add to selected playlist"><span aria-hidden="true">＋</span></button><button className="track-delete" onClick={() => props.onDeleteTrack(track.id)} title="Remove from library"><span aria-hidden="true">×</span></button></div>
+          <div className="track-actions"><button onClick={() => props.onLoad(track, "A")} title="Load into deck A">A <span aria-hidden="true">▶</span></button><button onClick={() => props.onLoad(track, "B")} title="Load into deck B">B <span aria-hidden="true">▶</span></button>{props.deckMode === 4 && <><button onClick={() => props.onLoad(track, "C")} title="Load into deck C">C <span aria-hidden="true">▶</span></button><button onClick={() => props.onLoad(track, "D")} title="Load into deck D">D <span aria-hidden="true">▶</span></button></>}<button disabled={!props.targetPlaylistId} onClick={() => props.onAddToPlaylist(track.id)} title="Add to selected playlist"><span aria-hidden="true">＋</span></button><button className="track-delete" onClick={() => props.onDeleteTrack(track.id)} title="Remove from library"><span aria-hidden="true">×</span></button></div>
         </div>)}
       </div> : <div className="library-empty"><div><span aria-hidden="true">♫</span></div><h3>{props.tracks.length ? "No tracks in this view" : "Your local music library is ready"}</h3><p>Import audio files or drop them anywhere in this panel. Files stay on this device and are not uploaded.</p><button onClick={() => fileInput.current?.click()}><span aria-hidden="true">↑</span> IMPORT AUDIO</button></div>}
       <p className="library-footnote">Supported formats depend on your browser's audio decoder. Some protected or unusual files may not play.</p>
