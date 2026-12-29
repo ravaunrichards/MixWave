@@ -25,7 +25,6 @@ test("records the master stream and exports a local audio file on stop", async (
   const previous = {
     MediaRecorder: globalThis.MediaRecorder,
     document: globalThis.document,
-    URL: globalThis.URL,
     window: globalThis.window,
   };
   const downloads = [];
@@ -36,7 +35,6 @@ test("records the master stream and exports a local audio file on stop", async (
       return { href: "", download: "", click() { downloads.push(this.download); }, remove() {} };
     },
   };
-  globalThis.URL = { createObjectURL: () => "blob:mixwave-test", revokeObjectURL() {} };
   globalThis.window = { setTimeout(callback) { callback(); } };
   try {
     const states = [];
@@ -56,7 +54,6 @@ test("records the master stream and exports a local audio file on stop", async (
   } finally {
     globalThis.MediaRecorder = previous.MediaRecorder;
     globalThis.document = previous.document;
-    globalThis.URL = previous.URL;
     globalThis.window = previous.window;
   }
 });
