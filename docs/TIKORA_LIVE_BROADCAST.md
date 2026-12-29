@@ -27,3 +27,7 @@ The unit test tests/live-broadcast-bridge.test.mjs verifies that the master bus 
 ## Local recording and export
 
 The Broadcast workspace also records the post-mixer master stream locally with the browser MediaRecorder API. The user explicitly starts and stops recording; the completed audio is downloaded to the device as WebM/Opus where supported, with an MP4 audio fallback where the browser exposes it. Recording and LIVE publishing can use the same master capture stream concurrently. Closing the workspace finalizes the recording before the capture destination is released. No audio file is uploaded to Supabase, LiveKit or another server by this recording feature.
+
+## Multi-DJ collaboration through TIKORA LIVE
+
+The embedded MixWave workspace reuses the active TIKORA LiveKit room. DJs can be invited through TIKORA's existing Co-Host and Multi-Guest workflows; each participant who receives server-authorized publish permission can publish their own MixWave master mix into the same room. The MixWave LIVE panel displays the other connected room participants and refreshes the roster on participant join/leave events. Room creation, invitations, role grants, audience interaction and moderation remain owned by TIKORA LIVE rather than duplicated inside MixWave.
