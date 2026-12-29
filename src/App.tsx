@@ -185,6 +185,42 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!supabase || !session) {
+      if (!embedded) setCanonicalProfile(null);
+      return;
+    }
+    let active = true;
+    const loadCanonicalProfile = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("username,display_name,avatar_url,avatar_path")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (error || !data) {
+        setCanonicalProfile({
+          displayName: String(session.user.user_metadata?.display_name ?? session.user.email ?? "TIKORA user"),
+          username: String(session.user.user_metadata?.username ?? ""),
+          avatarUrl: null
+        });
+        return;
+      }
+      let avatarUrl: string | null = data.avatar_url ?? null;
+      if (data.avatar_path) {
+        const { data: signed } = await supabase.storage.from("tikora-media").createSignedUrl(data.avatar_path, 3600);
+        if (active && signed?.signedUrl) avatarUrl = signed.signedUrl;
+      }
+      if (active) setCanonicalProfile({
+        displayName: data.display_name || String(session.user.user_metadata?.display_name ?? session.user.email ?? "TIKORA user"),
+        username: data.username || String(session.user.user_metadata?.username ?? ""),
+        avatarUrl
+      });
+    };
+    void loadCanonicalProfile();
+    return () => { active = false; };
+  }, [session?.user.id, embedded]);
+
+  useEffect(() => {
     if (!embedded || !supabase) return;
     const receive = (event: MessageEvent) => {
       if (event.origin !== tikoraParentOrigin || event.source !== window.parent) return;
