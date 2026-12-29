@@ -1,0 +1,35 @@
+# MixWave architecture
+
+## Product boundaries
+
+- **MixWave**: primary standalone DJ performance product in this repository.
+- **MixWave_Files**: source-material and reference repository; never the application root.
+- **MixWave_Chat**: separate communications module/repository.
+- **TIKORA**: host platform for a full-page MixWave integration.
+
+## Runtime layers
+
+1. **Presentation** — React/TypeScript workspaces and accessible controls.
+2. **Browser audio adapter (initial)** — Web Audio API local playback, deck gain/EQ and crossfader. This is a functional browser foundation, not a guarantee of professional low-latency performance.
+3. **Native performance engine (target)** — Tauri desktop shell with Rust or C++ audio core, platform audio backends, native MIDI/HID and device routing. Playback must remain stable when cloud/chat services fail.
+4. **Cloud services (planned)** — account/profile integration, synced metadata and playlists, Library Center, licensing, collaboration and administration.
+5. **Realtime media (planned)** — LiveKit for voice/video/broadcast collaboration through server-issued tokens. Media services must not own or interrupt local deck playback.
+
+## Audio rules
+
+- Audio graph and transport state are isolated in `src/audio`.
+- User gesture is required to start/resume AudioContext.
+- Local files are decoded in memory and are not uploaded by the initial local playback path.
+- Audio nodes use short target ramps to reduce abrupt gain changes.
+- Native engine migration must preserve the UI-facing deck contract while moving timing-critical processing out of the browser.
+
+## TIKORA integration contract
+
+The integrated experience must use TIKORA's existing identity, profile, Supabase and LiveKit projects. Credentials and privileged keys stay server-side. A signed, versioned integration contract should pass the authenticated user/session context and feature permissions. No second login, duplicate Supabase project, or duplicate LiveKit project is acceptable for the integrated mode.
+
+## Module boundaries
+
+- DJ playback/mixing is independent from chat, broadcast UI, discovery and cloud synchronization.
+- MixWave Chat remains separately deployable and may be embedded as a feature.
+- Broadcast and collaboration consume a stable audio output/mix bus; their outages must not stop local playback.
+- Library Center installs only signed, compatible, permission-scoped extensions. Untrusted native plug-ins are not loaded into the audio process.
