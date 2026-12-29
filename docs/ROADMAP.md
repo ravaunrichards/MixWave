@@ -1,0 +1,54 @@
+# MixWave delivery roadmap
+
+This roadmap records the complete target scope. A listed item is not complete until implemented and tested.
+
+## Foundation
+- [x] Establish the main application repository and standalone React/TypeScript workspace.
+- [x] Implement initial two-deck local audio loading and playback controls.
+- [x] Implement deck gain, three-band EQ, master gain and crossfader.
+- [ ] Add automated unit/component tests and run a clean CI build.
+- [ ] Add browser-level audio tests and accessibility audit.
+
+## DJ performance engine
+- [ ] Native desktop shell and low-latency audio engine.
+- [ ] Four-deck mode, beatgrids, BPM/key analysis, tempo/pitch, sync and quantization.
+- [ ] Cue points, hot cues, loops, beat jump, slip mode and scratching/jog control.
+- [ ] Master, channel, headphone cue and multi-output routing.
+- [ ] Effects rack, effect chains, filters and transitions.
+- [ ] Sampler banks, one-shots, loops, recording and sample editing.
+- [ ] Stem separation, AutoMix and set recording/export.
+
+## Music library
+- [ ] Track indexing, metadata, artwork, waveform and duplicate detection.
+- [ ] Playlists, folders, smart playlists, history, favorites and import/export.
+- [ ] Local-first library with optional secure sync and backup.
+
+## Hardware and customization
+- [ ] Audio device discovery, calibration and routing.
+- [ ] MIDI/HID mapping editor, MIDI learn, LED feedback and controller profiles.
+- [ ] Model-specific validation for Pioneer/AlphaTheta, Denon, Numark, Native Instruments, Hercules, Rane, Reloop, Allen & Heath and Akai devices.
+- [ ] Original MixWave skins, layouts, themes, visualizers and accessible scaling.
+- [ ] Cache manager, diagnostics, update center and backup manager.
+
+## Library Center
+- [ ] Versioned catalog for skins, effects, plug-ins, mappers, controller profiles, samples, sound effects, visualizers, themes, layouts and presets.
+- [ ] Preview, provenance, license, compatibility, install/enable/disable/update/uninstall/rollback.
+- [ ] Signed extension manifests and sandboxing/permission model.
+
+## Social, chat and broadcast
+- [ ] Integrate MixWave_Chat as a separate service/module.
+- [ ] Direct/group messages, communities, voice rooms, meetings, media and moderation.
+- [ ] Live DJ audience chat, song requests, multi-DJ collaboration and session handoff.
+- [ ] LiveKit broadcast, capture, stream health, recording and destination profiles.
+- [ ] Keep chat/network failures isolated from the audio engine.
+
+## TIKORA integration and operations
+- [ ] Full-page MixWave entry in TIKORA navigation.
+- [ ] Reuse TIKORA authentication, shared profile, Supabase and LiveKit configuration.
+- [ ] Admin Centre controls and permission checks.
+- [ ] Preserve existing TIKORA Merchant & Payments functionality if monetization is added.
+- [ ] Versioned migrations, CI/CD, health checks, monitoring, security review and production verification.
+
+## Release gate
+
+A release is not production-ready until audio playback, device routing, library persistence, permissions, security, reconnect behavior, concurrency, browser/desktop compatibility, build pipelines and deployed runtime are verified. Deployment success alone is insufficient.
