@@ -48,7 +48,14 @@ The standalone entry point uses the same TIKORA Supabase Auth project and accoun
 
 ## Chat module
 
-MixWave Chat is maintained in the separate `MixWave_Chat` repository and included as a nested submodule. The implementation reuses the host-provided TIKORA Supabase client and existing `profiles`, `dm_messages`, `dm_group_conversations`, `dm_group_conversation_members` and `dm_group_messages` tables. Group creation uses the protected `create_tikora_group_conversation` RPC. Existing RLS and Realtime publication remain authoritative; no second auth provider, project or messaging schema is introduced. Current scope includes one-to-one text messaging, group text messaging, realtime updates and direct-message read receipts.
+MixWave Chat is maintained in the separate `MixWave_Chat` repository and included as a nested module. It reuses the host-provided TIKORA Supabase client, canonical user identity and existing messaging/call records, policies, RPCs and LiveKit token Edge Function; it does not create another auth provider, Supabase project, LiveKit project or competing messaging schema.
+
+The implemented Chat source now includes:
+- One-to-one and group text messaging, realtime updates and direct-message read receipts.
+- Private image, video and audio attachments in direct and group conversations, using the existing private `tikora-media` bucket, sender/member path contracts and expiring signed URLs.
+- One-to-one voice/video calling and group voice/video call UI, using TIKORA-owned call records, protected RPCs and the existing authenticated `livekit-token` function.
+
+Automated CI has passed for the current Chat revision and the MixWave host integration. Live multi-account/device attachment and calling tests, invitation/reconnection behavior, signed-URL expiry and revocation, and the server-enforced Chat-specific attachment size boundary remain unverified or incomplete. The current client-side attachment limit is 25 MB; it is not a server-side security boundary. Do not represent these runtime checks as passed until performed against authorized accounts and devices.
 
 ## Module boundaries
 
