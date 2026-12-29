@@ -8,7 +8,8 @@ This document distinguishes implemented browser capabilities from features that 
 - [x] Two/four-deck browser DJ workspace with local audio loading and transport.
 - [x] Four independent decks routed as A/C and B/D crossfader groups.
 - [x] Per-deck gain, three-band EQ, master gain and crossfader.
-- [x] Cue return, seek and timed loops.
+- [x] Cue return, seek, timed loops and four hot-cue slots per deck.
+- [x] Decoded-audio waveform peaks rendered from each loaded track (not decorative placeholder bars).
 - [x] Local BPM estimation and one-tap tempo-ratio sync.
 - [x] Built-in filter/echo effects and sampler pads.
 - [x] IndexedDB local audio library, search, manual playlists and loading to decks.
