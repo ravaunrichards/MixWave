@@ -15,14 +15,14 @@ import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, impor
 import "./embedded.css";
 
 type DeckState = {
-  name: string; duration: number; playing: boolean; waveform: number[]; gain: number;
+  name: string; duration: number; playing: boolean; waveform: number[]; hotCues: (number | null)[]; gain: number;
   low: number; mid: number; high: number; rate: number; cue: number; looping: boolean; filter: number; echo: number; bpm: number | null;
 };
 type Profile = { displayName?: string; username?: string; avatarUrl?: string | null };
 type Props = { profile?: Profile; onClose?: () => void; onOpenLive?: () => void; showHeader?: boolean; supabase?: SupabaseClient; userId?: string; liveRoom?: Room | null; liveRoomCanPublish?: boolean };
 
 const initialDeck = (): DeckState => ({
-  name: "Load a track to begin", duration: 0, playing: false, waveform: [], gain: 0.85,
+  name: "Load a track to begin", duration: 0, playing: false, waveform: [], hotCues: [null, null, null, null], gain: 0.85,
   low: 0, mid: 0, high: 0, rate: 1, cue: 0, looping: false, filter: 1, echo: 0, bpm: null
 });
 const time = (value: number) => {
@@ -47,7 +47,7 @@ function PerformanceDeck({ id, state, engine, onChange, syncTargetBpm }: {
     if (!file) return;
     try {
       const duration = await engine.load(id, file);
-      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, waveform: engine.waveform(id, 84), cue: 0, looping: false, bpm: engine.getBpm(id) });
+      update({ name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, waveform: engine.waveform(id, 84), hotCues: [null, null, null, null], cue: 0, looping: false, bpm: engine.getBpm(id) });
       setPosition(0);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "This audio file could not be decoded.");
@@ -82,6 +82,13 @@ function PerformanceDeck({ id, state, engine, onChange, syncTargetBpm }: {
         <button className="mw-utility" disabled={!state.duration} onClick={() => update({ cue: engine.setCue(id) })}>SET CUE <small>{time(state.cue)}</small></button>
         <button className={state.looping ? "mw-utility mw-active" : "mw-utility"} disabled={!state.duration} onClick={() => { const next = !state.looping; engine.setLoop(id, next, 4); update({ looping: next }); }}>4 SEC LOOP {state.looping ? "ON" : "OFF"}</button>
         <label className="mw-tempo">PITCH / TEMPO <b>{state.rate.toFixed(2)}×</b><input className="mw-range" type="range" min=".5" max="1.5" step=".01" value={state.rate} onChange={e => { const value = Number(e.target.value); engine.setRate(id, value); update({ rate: value }); }} /></label>
+      </div>
+      <div className="mw-hot-cues" aria-label={`Deck ${id} hot cue pads`}>
+        {([0, 1, 2, 3] as const).map(slot => <div className="mw-hot-cue-pad" key={slot}>
+          <button className="mw-utility" disabled={!state.duration} onClick={() => { engine.setHotCue(id, slot); update({ hotCues: engine.getHotCues(id) }); }}>SET {slot + 1}</button>
+          <button className={state.hotCues[slot] === null ? "mw-utility" : "mw-utility mw-active"} disabled={!state.duration || state.hotCues[slot] === null} onClick={() => { const position = engine.triggerHotCue(id, slot); if (position !== null) setPosition(position); }}>GO {slot + 1}</button>
+          <small>{state.hotCues[slot] === null ? "EMPTY" : time(state.hotCues[slot] ?? 0)}</small>
+        </div>)}
       </div>
       <div className="mw-eq">
         <label>GAIN<input className="mw-range" type="range" min="0" max="1" step=".01" value={state.gain} onChange={e => { const value = Number(e.target.value); engine.setGain(id, value); update({ gain: value }); }} /></label>
@@ -255,7 +262,7 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
     try {
       const file = await getTrackFile(track.id);
       const duration = await engine.load(deck, file);
-      const patch = { name: track.name, duration, playing: false, waveform: engine.waveform(deck, 84), cue: 0, looping: false, bpm: engine.getBpm(deck) };
+      const patch = { name: track.name, duration, playing: false, waveform: engine.waveform(deck, 84), hotCues: [null, null, null, null], cue: 0, looping: false, bpm: engine.getBpm(deck) };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
       else if (deck === "B") setB(current => ({ ...current, ...patch }));
       else if (deck === "C") setC(current => ({ ...current, ...patch }));
