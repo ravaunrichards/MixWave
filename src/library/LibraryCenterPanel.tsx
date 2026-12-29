@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./fx-library.css";
 import type { DjEngine, DeckId } from "../audio/DjEngine";
 
 type Preset = { id: string; name: string; description: string; filter: number; echo: number; character: string };
