@@ -129,6 +129,7 @@ export class DjEngine {
   }
 
   pause(id: DeckId): void {
+    if (!this.decks) return;
     const deck = this.getDeck(id);
     if (!this.context || !deck.playing) return;
     deck.offset = this.position(id);
@@ -139,6 +140,7 @@ export class DjEngine {
   }
 
   stop(id: DeckId): void {
+    if (!this.decks) return;
     const deck = this.getDeck(id);
     if (deck.source) {
       deck.source.onended = null;
@@ -151,6 +153,7 @@ export class DjEngine {
   }
 
   seek(id: DeckId, seconds: number): void {
+    if (!this.decks) return;
     const deck = this.getDeck(id);
     const wasPlaying = deck.playing;
     this.pause(id);
@@ -160,10 +163,11 @@ export class DjEngine {
   }
 
   isPlaying(id: DeckId): boolean {
-    return this.getDeck(id).playing;
+    return this.decks ? this.getDeck(id).playing : false;
   }
 
   position(id: DeckId): number {
+    if (!this.decks) return 0;
     const deck = this.getDeck(id);
     if (!deck.buffer) return 0;
     if (!deck.playing || !this.context) return deck.offset;
@@ -173,10 +177,11 @@ export class DjEngine {
   }
 
   duration(id: DeckId): number {
-    return this.getDeck(id).buffer?.duration ?? 0;
+    return this.decks ? (this.getDeck(id).buffer?.duration ?? 0) : 0;
   }
 
   setRate(id: DeckId, value: number): void {
+    if (!this.decks) { void this.ensureReady().then(() => this.setRate(id, value)); return; }
     const deck = this.getDeck(id);
     const next = clamp(value, 0.5, 1.5);
     if (deck.playing && this.context && deck.source) {
@@ -188,18 +193,21 @@ export class DjEngine {
   }
 
   setCue(id: DeckId): number {
+    if (!this.decks) return 0;
     const deck = this.getDeck(id);
     deck.cue = this.position(id);
     return deck.cue;
   }
 
   returnToCue(id: DeckId): number {
+    if (!this.decks) return 0;
     const deck = this.getDeck(id);
     this.seek(id, deck.cue);
     return deck.cue;
   }
 
   setLoop(id: DeckId, enabled: boolean, seconds = 4): void {
+    if (!this.decks) return;
     const deck = this.getDeck(id);
     if (!deck.buffer) return;
     const wasPlaying = deck.playing;
@@ -284,6 +292,7 @@ export class DjEngine {
   }
 
   setSamplerVolume(index: number, value: number): void {
+    if (!this.samplerPads) { void this.ensureReady().then(() => this.setSamplerVolume(index, value)); return; }
     const pad = this.getSamplerPad(index);
     pad.gain.gain.setTargetAtTime(clamp(value, 0, 1), this.context?.currentTime ?? 0, 0.015);
   }
@@ -306,12 +315,14 @@ export class DjEngine {
   }
 
   setFilter(id: DeckId, value: number): void {
+    if (!this.decks) { void this.ensureReady().then(() => this.setFilter(id, value)); return; }
     const deck = this.getDeck(id);
     const frequency = 200 * Math.pow(100, clamp(value, 0, 1));
     deck.filter.frequency.setTargetAtTime(frequency, this.context?.currentTime ?? 0, 0.02);
   }
 
   setEcho(id: DeckId, value: number): void {
+    if (!this.decks) { void this.ensureReady().then(() => this.setEcho(id, value)); return; }
     const deck = this.getDeck(id);
     const amount = clamp(value, 0, 1);
     deck.delay.delayTime.setTargetAtTime(0.35, this.context?.currentTime ?? 0, 0.02);
@@ -320,22 +331,26 @@ export class DjEngine {
   }
 
   setGain(id: DeckId, value: number): void {
+    if (!this.decks) { void this.ensureReady().then(() => this.setGain(id, value)); return; }
     this.getDeck(id).gain.gain.setTargetAtTime(value, this.context?.currentTime ?? 0, 0.015);
   }
 
   setEq(id: DeckId, band: "low" | "mid" | "high", value: number): void {
+    if (!this.decks) { void this.ensureReady().then(() => this.setEq(id, band, value)); return; }
     const deck = this.getDeck(id);
     deck[band].gain.setTargetAtTime(value, this.context?.currentTime ?? 0, 0.015);
   }
 
   setCrossfader(value: number): void {
+    if (!this.crossA || !this.crossB) { void this.ensureReady().then(() => this.setCrossfader(value)); return; }
     const levels = equalPowerCrossfade(value);
     this.crossA?.gain.setTargetAtTime(levels.a, this.context?.currentTime ?? 0, 0.015);
     this.crossB?.gain.setTargetAtTime(levels.b, this.context?.currentTime ?? 0, 0.015);
   }
 
   setMaster(value: number): void {
-    this.master?.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context?.currentTime ?? 0, 0.015);
+    if (!this.master) { void this.ensureReady().then(() => this.setMaster(value)); return; }
+    this.master.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context?.currentTime ?? 0, 0.015);
   }
 
   private getDeck(id: DeckId): DeckNodes {
