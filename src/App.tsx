@@ -55,7 +55,12 @@ function Deck({ id, state, engine, onChange }: { id: DeckId; state: DeckState; e
         <button className="load-button" onClick={() => input.current?.click()}><FolderOpen size={16} /> LOAD TRACK</button>
         <input ref={input} type="file" accept="audio/*" hidden onChange={e => void load(e.target.files?.[0])} />
       </div>
-      <div className="performance-controls">\n        <button className="utility-button" disabled={!state.duration} onClick={() => { const cue = engine.setCue(id); update({ cue }); }}>SET CUE <small>{fmt(state.cue)}</small></button>\n        <button className={state.looping ? "utility-button utility-active" : "utility-button"} disabled={!state.duration} onClick={() => { const next = !state.looping; engine.setLoop(id, next, 4); update({ looping: next }); }}>4 SEC LOOP {state.looping ? "ON" : "OFF"}</button>\n        <label className="tempo-control">PITCH / TEMPO <strong>{state.rate.toFixed(2)}×</strong><input aria-label={`Deck ${id} playback rate`} type="range" min="0.5" max="1.5" step="0.01" value={state.rate} onChange={e => { const v = Number(e.target.value); engine.setRate(id, v); update({ rate: v }); }} /></label>\n      </div>\n      <div className="deck-controls">
+      <div className="performance-controls">
+        <button className="utility-button" disabled={!state.duration} onClick={() => { const cue = engine.setCue(id); update({ cue }); }}>SET CUE <small>{fmt(state.cue)}</small></button>
+        <button className={state.looping ? "utility-button utility-active" : "utility-button"} disabled={!state.duration} onClick={() => { const next = !state.looping; engine.setLoop(id, next, 4); update({ looping: next }); }}>4 SEC LOOP {state.looping ? "ON" : "OFF"}</button>
+        <label className="tempo-control">PITCH / TEMPO <strong>{state.rate.toFixed(2)}×</strong><input aria-label={`Deck ${id} playback rate`} type="range" min="0.5" max="1.5" step="0.01" value={state.rate} onChange={e => { const v = Number(e.target.value); engine.setRate(id, v); update({ rate: v }); }} /></label>
+      </div>
+      <div className="deck-controls">
         <label>GAIN <input type="range" min="0" max="1" step="0.01" value={state.gain} onChange={e => { const v = Number(e.target.value); engine.setGain(id, v); update({ gain: v }); }} /></label>
         {(["low", "mid", "high"] as const).map(band => <label key={band}>{band.toUpperCase()} <input type="range" min="-24" max="12" step="1" value={state[band]} onChange={e => { const v = Number(e.target.value); engine.setEq(id, band, v); update({ [band]: v }); }} /></label>)}
       </div>
