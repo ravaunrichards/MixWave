@@ -5,6 +5,7 @@ import MusicLibraryPanel from "./library/MusicLibraryPanel";
 import SamplerPanel from "./library/SamplerPanel";
 import LibraryCenterPanel from "./library/LibraryCenterPanel";
 import AudioDevicesPanel from "./library/AudioDevicesPanel";
+import SettingsPanel from "./library/SettingsPanel";
 const MixWaveChat = lazy(() => import("../modules/MixWave_Chat/src/MixWaveChat"));
 import { addTrackToPlaylist, createPlaylist, deletePlaylist, getTrackFile, importAudioFile, listPlaylists, listTracks, removeTrack, type LibraryTrack, type Playlist } from "./library/LocalLibrary";
 import "./embedded.css";
@@ -101,7 +102,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true, 
   const [cross, setCross] = useState(0);
   const [master, setMaster] = useState(.8);
   const [muted, setMuted] = useState(false);
-  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER" | "AUDIO DEVICES" | "CHAT">("DJ WORKSPACE");
+  const [view, setView] = useState<"DJ WORKSPACE" | "MUSIC LIBRARY" | "SAMPLER" | "LIBRARY CENTER" | "AUDIO DEVICES" | "CHAT" | "SETTINGS">("DJ WORKSPACE");
   const [libraryTracks, setLibraryTracks] = useState<LibraryTrack[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -179,7 +180,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true, 
   useEffect(() => () => { engine.stop("A"); engine.stop("B"); engine.stop("C"); engine.stop("D"); engine.stopAllSamplerPads(); }, [engine]);
   return (
     <main className="mixwave-embedded-workspace">
-      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button><button className={view === "LIBRARY CENTER" ? "mw-view-active" : ""} onClick={() => setView("LIBRARY CENTER")}>FX LIBRARY</button><button className={view === "AUDIO DEVICES" ? "mw-view-active" : ""} onClick={() => setView("AUDIO DEVICES")}>DEVICES</button><button className={view === "CHAT" ? "mw-view-active" : ""} onClick={() => setView("CHAT")}>CHAT</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
+      {showHeader && <header className="mw-workspace-header"><div className="mw-brand"><span>≋</span><strong>mix<span>wave</span><small>DJ PERFORMANCE STUDIO</small></strong></div><nav className="mw-view-tabs"><button className={view === "DJ WORKSPACE" ? "mw-view-active" : ""} onClick={() => setView("DJ WORKSPACE")}>DJ WORKSPACE</button><button className={view === "MUSIC LIBRARY" ? "mw-view-active" : ""} onClick={() => setView("MUSIC LIBRARY")}>MUSIC LIBRARY</button><button className={view === "SAMPLER" ? "mw-view-active" : ""} onClick={() => setView("SAMPLER")}>SAMPLER</button><button className={view === "LIBRARY CENTER" ? "mw-view-active" : ""} onClick={() => setView("LIBRARY CENTER")}>FX LIBRARY</button><button className={view === "AUDIO DEVICES" ? "mw-view-active" : ""} onClick={() => setView("AUDIO DEVICES")}>DEVICES</button><button className={view === "CHAT" ? "mw-view-active" : ""} onClick={() => setView("CHAT")}>CHAT</button><button className={view === "SETTINGS" ? "mw-view-active" : ""} onClick={() => setView("SETTINGS")}>SETTINGS</button></nav><div className="mw-profile">{profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : null}<span>{profile?.displayName || profile?.username || "TIKORA DJ"}</span></div>{onClose && <button onClick={onClose}>BACK TO TIKORA</button>}</header>}
       <div className="mw-workspace-body">
         {view === "DJ WORKSPACE" ? <>
           <div className="mw-workspace-title"><div><small>MIXWAVE / PERFORMANCE</small><h1>DJ Workspace</h1><p>Your sound. Your stage. Your mix.</p></div><div className="mw-title-actions"><button className="mw-deck-mode" onClick={toggleDeckMode}>{deckMode} DECK MODE</button><span>LOCAL AUDIO ENGINE</span></div></div>
@@ -231,7 +232,7 @@ export default function MixWaveWorkspace({ profile, onClose, showHeader = true, 
             else if (deck === "C") setC(current => ({ ...current, ...patch }));
             else setD(current => ({ ...current, ...patch }));
           }}
-        /> : view === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} /> : supabase && userId ? <Suspense fallback={<div className="mw-chat-auth-required" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={userId} displayName={profile?.displayName} /></Suspense> : <div className="mw-chat-auth-required">Sign in with your TIKORA account to open MixWave Chat.</div>}
+        /> : view === "AUDIO DEVICES" ? <AudioDevicesPanel engine={engine} /> : view === "SETTINGS" ? <SettingsPanel deckMode={deckMode} onToggleDeckMode={toggleDeckMode} master={master} onMasterChange={value => { setMaster(value); if (!muted) engine.setMaster(value); }} muted={muted} onMutedChange={() => { const next = !muted; setMuted(next); engine.setMaster(next ? 0 : master); }} sampleRate={engine.getSampleRate()} onOpenLibrary={() => setView("MUSIC LIBRARY")} /> : supabase && userId ? <Suspense fallback={<div className="mw-chat-auth-required" role="status">Loading MixWave Chat…</div>}><MixWaveChat supabase={supabase} userId={userId} displayName={profile?.displayName} /></Suspense> : <div className="mw-chat-auth-required">Sign in with your TIKORA account to open MixWave Chat.</div>}
       </div>    </main>
   );
 }
