@@ -3,6 +3,7 @@ import { MIXWAVE_SKINS, type MixWaveSkin } from "../settings/skins";
 type Props = {
   skin: MixWaveSkin;
   onSkinChange: (skin: MixWaveSkin) => void;
+  skinSyncStatus: "local" | "syncing" | "synced" | "error";
   deckMode: 2 | 4;
   onToggleDeckMode: () => void;
   master: number;
@@ -13,7 +14,7 @@ type Props = {
   onOpenLibrary: () => void;
 };
 
-export default function SettingsPanel({ deckMode, onToggleDeckMode, master, onMasterChange, muted, onMutedChange, sampleRate, onOpenLibrary, skin, onSkinChange }: Props) {
+export default function SettingsPanel({ deckMode, onToggleDeckMode, master, onMasterChange, muted, onMutedChange, sampleRate, onOpenLibrary, skin, onSkinChange, skinSyncStatus }: Props) {
   return (
     <section className="settings-view">
       <div className="settings-heading"><div><span className="eyebrow">MIXWAVE / SYSTEM</span><h2>Settings</h2><p>Configure your local performance workspace.</p></div><span className="settings-local"><i /> LOCAL-FIRST</span></div>
@@ -38,7 +39,7 @@ export default function SettingsPanel({ deckMode, onToggleDeckMode, master, onMa
           <div className="settings-readout"><span>DATA STORAGE</span><strong>LOCAL BROWSER + TIKORA AUTH</strong></div>
         </article>
         <article className="settings-card settings-skin-card">
-          <div className="settings-card-icon">◈</div><h3>Skin library</h3><p>Choose a built-in performance skin. When signed in, your selection syncs through your existing TIKORA account; otherwise it stays local to this browser.</p>
+          <div className="settings-card-icon">◈</div><h3>Skin library</h3><p>Choose a built-in performance skin. Your preference is cached locally and synchronized through your existing TIKORA account when available.</p><div className="settings-skin-sync" role="status">{skinSyncStatus === "synced" ? "SYNCED TO TIKORA ACCOUNT" : skinSyncStatus === "syncing" ? "SYNCING ACCOUNT PREFERENCE…" : skinSyncStatus === "error" ? "ACCOUNT SYNC UNAVAILABLE · SAVED LOCALLY" : "SAVED LOCALLY"}</div>
           <div className="settings-skin-options">
             {MIXWAVE_SKINS.map(option => <button key={option.id} className={skin === option.id ? "settings-skin-active" : ""} aria-pressed={skin === option.id} onClick={() => onSkinChange(option.id)}><span className={`settings-skin-swatch settings-skin-${option.id}`} /><strong>{option.label}</strong><small>{option.description}</small></button>)}
           </div>
