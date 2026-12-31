@@ -20,11 +20,16 @@ export type DeviceMusicFolder = {
   permission: "granted" | "prompt" | "denied" | "unsupported";
 };
 
+type PermissionedDirectoryHandle = FileSystemDirectoryHandle & {
+  queryPermission: (descriptor: { mode: "read" }) => Promise<PermissionState>;
+  requestPermission: (descriptor: { mode: "read" }) => Promise<PermissionState>;
+};
+
 type StoredFolder = {
   id: string;
   name: string;
   addedAt: number;
-  handle: FileSystemDirectoryHandle;
+  handle: PermissionedDirectoryHandle;
 };
 
 type DirectoryPickerWindow = Window & {
@@ -109,9 +114,10 @@ function picker(): DirectoryPickerWindow["showDirectoryPicker"] {
 }
 
 async function permissionFor(handle: FileSystemDirectoryHandle, request: boolean): Promise<"granted" | "prompt" | "denied"> {
+  const permissionHandle = handle as PermissionedDirectoryHandle;
   const descriptor = { mode: "read" as const };
-  let state = await handle.queryPermission(descriptor);
-  if (state !== "granted" && request) state = await handle.requestPermission(descriptor);
+  let state = await permissionHandle.queryPermission(descriptor);
+  if (state !== "granted" && request) state = await permissionHandle.requestPermission(descriptor);
   return state;
 }
 
@@ -135,7 +141,7 @@ export async function addMusicFolder(): Promise<DeviceMusicFolder> {
     id: crypto.randomUUID(),
     name: handle.name,
     addedAt: Date.now(),
-    handle
+    handle: handle as PermissionedDirectoryHandle
   };
   await writeFolder(folder);
   return { id: folder.id, name: folder.name, addedAt: folder.addedAt, permission };
