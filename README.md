@@ -7,7 +7,7 @@
 - Two/four-deck workspace with local audio-file loading, deck transport, cue return, four hot-cue memory/trigger pads per deck, seek, timed loops and decoded-audio waveforms.
 - Four-deck routing grouped across the crossfader (A/C left, B/D right), per-deck gain and three-band EQ.
 - Master output, crossfader, local BPM estimation and one-tap tempo-ratio sync.
-- Built-in filter/echo effects, sampler pads, local music library, IndexedDB persistence and manual playlists.
+- Built-in filter/echo effects, sampler pads, an IndexedDB-backed imported-file library and manual playlists. The music browser also supports read-only folder access and direct playback from authorized local folders on browsers that implement the File System Access API; source files remain in place.
 - Browser audio output selection where `AudioContext.setSinkId` is supported.
 - Browser Web MIDI learn/mapping for deck play/pause, cue, loops, crossfader, master volume and deck gain. Mappings are allow-listed and saved locally.
 - Five built-in skins (Obsidian, Cobalt, Violet, Amber and Rose). Signed-in preferences synchronize through the existing Supabase Auth user metadata field `mixwave_skin`; local storage is the fallback.
@@ -18,7 +18,7 @@
 
 ## Audio privacy and boundaries
 
-- Local playback and library imports remain on the device; MixWave does not upload local music files.
+- Direct device-folder playback reads files from their original location without copying them into MixWave storage or uploading them. The separate Import Audio workflow intentionally stores a local browser copy in IndexedDB. Neither workflow uploads music files to a server.
 - LIVE publishing sends only the processed master audio track when the user explicitly starts publishing into an authorized room.
 - Local recording downloads to the device; it does not upload recordings to a cloud bucket or server.
 - MIDI mappings are stored in browser-local storage. No SysEx access is requested.
@@ -59,4 +59,4 @@ Use `ravaunrichards/MixWave_Files` as a source-material/reference library only. 
 
 ## Current completion limits
 
-The browser workspace includes local mixing, decoded-audio deck waveforms, local recording/export, Web MIDI mappings, five built-in skins, LIVE master-audio publishing and TIKORA shared-room participant visibility. It is not a native desktop DJ engine or a full third-party plug-in ecosystem. Standalone deployment is live at the recorded commit above; TIKORA's integrated release is deployed, but remote-listener LIVE playback and hardware/device matrix testing remain runtime acceptance checks. Native jog-wheel/LED support, separate headphone cue buses, native low-latency routing, third-party plug-in hosting, cloud library sync, stem separation and cross-origin standalone SSO are not implemented. See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), [LIVE broadcast](docs/TIKORA_LIVE_BROADCAST.md), [Hardware support](docs/MIXWAVE_HARDWARE.md) and [Skins](docs/MIXWAVE_SKINS.md).
+The browser workspace includes local mixing, decoded-audio deck waveforms, local recording/export, Web MIDI mappings, five built-in skins, LIVE master-audio publishing, TIKORA shared-room participant visibility and permission-scoped direct music-folder browsing where the browser supports it. TIKORA Android adds native Storage Access Framework folder access through its Capacitor bridge. Browser folder APIs and native Android SAF require an explicit user folder selection and may require reauthorization after a removable drive is disconnected. It is not a native desktop DJ engine or a full third-party plug-in ecosystem. Standalone deployment is live at the recorded commit above; TIKORA's integrated release is deployed, but remote-listener LIVE playback and hardware/device matrix testing remain runtime acceptance checks. Native jog-wheel/LED support, separate headphone cue buses, native low-latency routing, third-party plug-in hosting, cloud library sync, stem separation and cross-origin standalone SSO are not implemented. See [Architecture](docs/ARCHITECTURE.md), [Roadmap](docs/ROADMAP.md), [LIVE broadcast](docs/TIKORA_LIVE_BROADCAST.md), [Hardware support](docs/MIXWAVE_HARDWARE.md) and [Skins](docs/MIXWAVE_SKINS.md).

@@ -54,7 +54,7 @@ The current Library Center includes built-in filter/echo effects. The browser ed
 
 ## Local music library
 
-The library stores imported audio blobs and metadata in browser IndexedDB. Local search, manual playlists, removal and loading into decks are available without uploading the audio. Storage is origin-scoped and subject to browser quota/eviction; cloud sync, backup, metadata enrichment and cross-device library sharing are not implemented.
+The library has two distinct local-source paths. Imported files are stored as audio blobs and metadata in browser IndexedDB, with local search, manual playlists, removal and deck loading; this path makes a local browser copy but does not upload it. Direct device-folder access stores only authorized directory handles in IndexedDB, scans read-only, and retrieves the selected file from its original folder only when loaded into a deck. On supported browsers it uses the File System Access API; in the TIKORA Android app it uses the native Storage Access Framework plugin and persisted read-only URI grants. No file bytes are sent to a server. Directory handles and browser storage are origin-scoped. Permissions may expire or become unavailable when removable media is disconnected. Cloud sync, backup and cross-device library sharing are not implemented.
 
 ## TIKORA identity and session contract
 
