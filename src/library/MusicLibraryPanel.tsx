@@ -57,6 +57,13 @@ export default function MusicLibraryPanel(props: Props) {
   const refreshDeviceLibrary = async (requestPermissions = false) => {
     setDeviceBusy(true);
     setDeviceError("");
+    if (!deviceSupported) {
+      setDeviceFolders([]);
+      setDeviceTracks([]);
+      setDeviceMessage("Persistent folder browsing is unavailable here. Use Import Audio to choose files individually.");
+      setDeviceBusy(false);
+      return;
+    }
     try {
       const result = await scanMusicFolders(requestPermissions);
       setDeviceFolders(result.folders);
@@ -151,7 +158,7 @@ export default function MusicLibraryPanel(props: Props) {
         {visibleDeviceTracks.length > 0 && <div className="device-track-list">
           <div className="track-list-head"><span>DEVICE TRACK</span><span>DURATION</span><span>FILE SIZE</span><span>LOAD TO DECK</span></div>
           {visibleDeviceTracks.map(track => <div className="track-row" key={track.id}>
-            <div className="track-title"><span className="track-art"><span aria-hidden="true">♫</span></span><div><strong>{track.name}</strong><small>{track.folderName} · {track.relativePath}</small></div></div>
+            <div className="track-title"><span className="track-art"><span aria-hidden="true">♫</span></span><div><strong>{track.name}</strong><small>{track.artist ? `${track.artist} · ` : ""}{track.album ? `${track.album} · ` : ""}{track.folderName} · {track.relativePath}</small></div></div>
             <span className="track-duration">{formatTime(track.duration)}</span><span className="track-size">{formatSize(track.size)}</span>
             <div className="track-actions"><button onClick={() => void loadDeviceTrack(track, "A")} title="Load into deck A">A <span aria-hidden="true">▶</span></button><button onClick={() => void loadDeviceTrack(track, "B")} title="Load into deck B">B <span aria-hidden="true">▶</span></button>{props.deckMode === 4 && <><button onClick={() => void loadDeviceTrack(track, "C")} title="Load into deck C">C <span aria-hidden="true">▶</span></button><button onClick={() => void loadDeviceTrack(track, "D")} title="Load into deck D">D <span aria-hidden="true">▶</span></button></>}</div>
           </div>)}
