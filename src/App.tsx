@@ -195,7 +195,7 @@ export default function App() {
   const loadDeviceMusicFile = async (file: File, deck: DeckId) => {
     try {
       const duration = await engine.load(deck, file);
-      const patch = { name: file.name.replace(/\\.[^.]+$/, ""), duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(deck) };
+      const patch = { name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, cue: 0, looping: false, bpm: engine.getBpm(deck) };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
       else if (deck === "B") setB(current => ({ ...current, ...patch }));
       else if (deck === "C") setC(current => ({ ...current, ...patch }));
