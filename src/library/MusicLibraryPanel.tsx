@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LibraryTrack, Playlist } from "./LocalLibrary";
 import type { DeckId } from "../audio/DjEngine";
-import { addMusicFolder, listMusicFolders, removeMusicFolder, scanMusicFolders, supportsDeviceFolderAccess, type DeviceMusicFolder, type DeviceMusicTrack } from "./DeviceMusicLibrary";
+import { addMusicFolder, removeMusicFolder, scanMusicFolders, supportsDeviceFolderAccess, type DeviceMusicFolder, type DeviceMusicTrack } from "./DeviceMusicLibrary";
 import "./library.css";
 
 type Props = {
