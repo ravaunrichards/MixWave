@@ -270,6 +270,20 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
       setView("DJ WORKSPACE");
     } catch (error) { setLibraryError(error instanceof Error ? error.message : "Could not load this track."); }
   };
+  const loadDeviceMusicFile = async (file: File, deck: DeckId) => {
+    try {
+      const duration = await engine.load(deck, file);
+      const patch = { name: file.name.replace(/\\.[^.]+$/, ""), duration, playing: false, waveform: engine.waveform(deck, 84), hotCues: [null, null, null, null], cue: 0, looping: false, bpm: engine.getBpm(deck) };
+      if (deck === "A") setA(current => ({ ...current, ...patch }));
+      else if (deck === "B") setB(current => ({ ...current, ...patch }));
+      else if (deck === "C") setC(current => ({ ...current, ...patch }));
+      else setD(current => ({ ...current, ...patch }));
+      setView("DJ WORKSPACE");
+    } catch (error) {
+      setLibraryError(error instanceof Error ? error.message : "Could not load this device track.");
+    }
+  };
+
   const createLibraryPlaylist = async () => {
     try {
       const playlist = await createPlaylist(newPlaylistName);
@@ -343,6 +357,7 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
           error={libraryError}
           onImport={files => void importFiles(files)}
           onLoad={(track, deck) => void loadLibraryTrack(track, deck)}
+          onLoadDeviceFile={(file, deck) => void loadDeviceMusicFile(file, deck)}
           onDeleteTrack={id => void deleteLibraryTrack(id)}
           onCreatePlaylist={() => void createLibraryPlaylist()}
           onAddToPlaylist={id => void addLibraryTrackToPlaylist(id)}
