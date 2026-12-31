@@ -8,6 +8,9 @@ export type DeviceMusicTrack = {
   size: number;
   lastModified: number;
   duration: number;
+  artist?: string;
+  album?: string;
+  contentUri?: string;
 };
 
 export type DeviceMusicFolder = {
@@ -27,6 +30,18 @@ type StoredFolder = {
 type DirectoryPickerWindow = Window & {
   showDirectoryPicker?: (options?: { mode?: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
 };
+
+type NativeMusicLibraryPlugin = {
+  pickMusicFolder: () => Promise<DeviceMusicFolder>;
+  listMusicFiles: () => Promise<{ folders: DeviceMusicFolder[]; tracks: DeviceMusicTrack[]; issues: Array<string | { message?: string; path?: string }> }>;
+  removeMusicFolder: (options: { folderId: string }) => Promise<{ removed: boolean }>;
+  convertFileSrc?: (uri: string) => string;
+};
+
+type NativeMusicWindow = Window & { TikoraMusicLibrary?: NativeMusicLibraryPlugin };
+function nativeMusicPlugin(): NativeMusicLibraryPlugin | undefined {
+  return typeof window === "undefined" ? undefined : (window as NativeMusicWindow).TikoraMusicLibrary;
+}
 
 const DB_NAME = "mixwave-device-music";
 const DB_VERSION = 1;
@@ -101,10 +116,12 @@ async function permissionFor(handle: FileSystemDirectoryHandle, request: boolean
 }
 
 export function supportsDeviceFolderAccess(): boolean {
-  return typeof window !== "undefined" && typeof picker() === "function" && typeof indexedDB !== "undefined";
+  return typeof window !== "undefined" && (Boolean(nativeMusicPlugin()) || (typeof picker() === "function" && typeof indexedDB !== "undefined"));
 }
 
 export async function addMusicFolder(): Promise<DeviceMusicFolder> {
+  const native = nativeMusicPlugin();
+  if (native) return native.pickMusicFolder();
   const showPicker = picker();
   if (!showPicker) {
     throw new Error("Folder access is not supported in this browser. Use the device's file picker to select individual audio files, or open MixWave in a supported Chromium browser.");
@@ -125,6 +142,8 @@ export async function addMusicFolder(): Promise<DeviceMusicFolder> {
 }
 
 export async function listMusicFolders(): Promise<DeviceMusicFolder[]> {
+  const native = nativeMusicPlugin();
+  if (native) return (await native.listMusicFiles()).folders;
   if (!supportsDeviceFolderAccess()) return [];
   const folders = await readFolders();
   return Promise.all(folders.map(async folder => ({
@@ -208,6 +227,15 @@ export async function scanMusicFolders(requestPermissions = false): Promise<{
   tracks: DeviceMusicTrack[];
   issues: string[];
 }> {
+  const native = nativeMusicPlugin();
+  if (native) {
+    const result = await native.listMusicFiles();
+    return {
+      folders: result.folders,
+      tracks: result.tracks,
+      issues: result.issues.map(issue => typeof issue === "string" ? issue : [issue.path, issue.message].filter(Boolean).join(": "))
+    };
+  }
   if (!supportsDeviceFolderAccess()) {
     return { folders: [], tracks: [], issues: ["This browser does not support persistent folder access."] };
   }
@@ -228,6 +256,14 @@ export async function scanMusicFolders(requestPermissions = false): Promise<{
 }
 
 export async function getDeviceMusicFile(track: DeviceMusicTrack): Promise<File> {
+  if (track.contentUri) {
+    const native = nativeMusicPlugin();
+    if (!native?.convertFileSrc) throw new Error("Native device-file playback is unavailable in this TIKORA build.");
+    const response = await fetch(native.convertFileSrc(track.contentUri));
+    if (!response.ok) throw new Error("Android could not read this music file. Reconnect the drive and scan again.");
+    const blob = await response.blob();
+    return new File([blob], track.relativePath.split("/").pop() || track.name, { type: track.type || blob.type || "audio/mpeg", lastModified: track.lastModified || Date.now() });
+  }
   const folder = (await readFolders()).find(item => item.id === track.folderId);
   if (!folder) throw new Error("This music folder is no longer registered. Add it again to browse its tracks.");
   const permission = await permissionFor(folder.handle, false);
@@ -242,5 +278,10 @@ export async function getDeviceMusicFile(track: DeviceMusicTrack): Promise<File>
 }
 
 export async function removeMusicFolder(id: string): Promise<void> {
+  const native = nativeMusicPlugin();
+  if (native) {
+    await native.removeMusicFolder({ folderId: id });
+    return;
+  }
   await deleteFolderRecord(id);
 }
