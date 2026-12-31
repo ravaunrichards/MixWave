@@ -1,7 +1,66 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import "fake-indexeddb/auto";
 import { addMusicFolder, getDeviceMusicFile, removeMusicFolder, scanMusicFolders, supportsDeviceFolderAccess } from "../src/library/DeviceMusicLibrary.ts";
+
+class MemoryRequest {
+  result = undefined;
+  onsuccess = null;
+  onerror = null;
+}
+
+class MemoryTransaction {
+  oncomplete = null;
+  onerror = null;
+  onabort = null;
+  constructor(stores) { this.stores = stores; }
+  objectStore(name) {
+    const store = this.stores.get(name);
+    return {
+      put: value => this.run(() => { store.set(value.id, value); return value.id; }),
+      getAll: () => this.run(() => Array.from(store.values())),
+      delete: id => this.run(() => { store.delete(id); return undefined; })
+    };
+  }
+  run(operation) {
+    const request = new MemoryRequest();
+    queueMicrotask(() => {
+      try {
+        request.result = operation();
+        request.onsuccess?.();
+        queueMicrotask(() => this.oncomplete?.());
+      } catch (error) {
+        request.error = error;
+        request.onerror?.();
+        this.onerror?.();
+      }
+    });
+    return request;
+  }
+}
+
+class MemoryIndexedDB {
+  databases = new Map();
+  open(name) {
+    const request = new MemoryRequest();
+    queueMicrotask(() => {
+      let db = this.databases.get(name);
+      if (!db) {
+        const stores = new Map();
+        const names = new Set();
+        db = {
+          objectStoreNames: { contains: storeName => names.has(storeName) },
+          createObjectStore: storeName => { names.add(storeName); stores.set(storeName, new Map()); },
+          transaction: storeName => new MemoryTransaction(stores)
+        };
+        this.databases.set(name, db);
+        request.onupgradeneeded?.();
+      }
+      request.result = db;
+      request.onsuccess?.();
+    });
+    return request;
+  }
+}
 
 class FakeAudio {
   duration = 91.25;
@@ -41,11 +100,13 @@ class FakeDirectoryHandle {
 }
 
 globalThis.window = globalThis;
+globalThis.indexedDB = new MemoryIndexedDB();
 globalThis.Audio = FakeAudio;
 
 test("discovers music in an authorized folder without copying file bytes into the library", async () => {
   const original = new File([new Uint8Array([7, 8, 9, 10])], "Original Mix.wav", { type: "audio/wav", lastModified: 1234 });
-  const nested = new FakeDirectoryHandle("Sets", [["Night Set.mp3", new FakeFileHandle("Night Set.mp3", new File(["audio"], "Night Set.mp3", { type: "audio/mpeg" }))]]);
+  const nestedFile = new File(["audio"], "Night Set.mp3", { type: "audio/mpeg" });
+  const nested = new FakeDirectoryHandle("Sets", [["Night Set.mp3", new FakeFileHandle("Night Set.mp3", nestedFile)]]);
   const root = new FakeDirectoryHandle("DJ Music", [
     ["Original Mix.wav", new FakeFileHandle("Original Mix.wav", original)],
     ["Sets", nested],
