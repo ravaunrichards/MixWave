@@ -273,7 +273,7 @@ export default function MixWaveWorkspace({ profile, onClose, onOpenLive, showHea
   const loadDeviceMusicFile = async (file: File, deck: DeckId) => {
     try {
       const duration = await engine.load(deck, file);
-      const patch = { name: file.name.replace(/\\.[^.]+$/, ""), duration, playing: false, waveform: engine.waveform(deck, 84), hotCues: [null, null, null, null], cue: 0, looping: false, bpm: engine.getBpm(deck) };
+      const patch = { name: file.name.replace(/\.[^.]+$/, ""), duration, playing: false, waveform: engine.waveform(deck, 84), hotCues: [null, null, null, null], cue: 0, looping: false, bpm: engine.getBpm(deck) };
       if (deck === "A") setA(current => ({ ...current, ...patch }));
       else if (deck === "B") setB(current => ({ ...current, ...patch }));
       else if (deck === "C") setC(current => ({ ...current, ...patch }));
