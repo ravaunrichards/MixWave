@@ -277,7 +277,7 @@ export async function getDeviceMusicFile(track: DeviceMusicTrack): Promise<File>
   const segments = track.relativePath.split("/").filter(Boolean);
   const fileName = segments.pop();
   if (!fileName) throw new Error("The selected music file path is invalid.");
-  let directory = folder.handle;
+  let directory: FileSystemDirectoryHandle = folder.handle;
   for (const segment of segments) directory = await directory.getDirectoryHandle(segment);
   const handle = await directory.getFileHandle(fileName);
   return handle.getFile();
