@@ -53,9 +53,12 @@ class MemoryIndexedDB {
           transaction: storeName => new MemoryTransaction(stores)
         };
         this.databases.set(name, db);
-        request.onupgradeneeded?.();
       }
       request.result = db;
+      if (!this.databases.has(name + ":upgraded")) {
+        this.databases.set(name + ":upgraded", true);
+        request.onupgradeneeded?.();
+      }
       request.onsuccess?.();
     });
     return request;
